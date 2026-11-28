@@ -109,7 +109,7 @@ function M:Scan()
 	for _, unit in ipairs(F.EnumerateEnemies()) do
 		local guid = UnitGUID(unit)
 		if F.Readable(guid) and guid then
-			local tanking, _, pct, known = F.GetThreat(unit)
+			local tanking, _, pct, known, hidden = F.GetThreat(unit)
 			pct = pct or 0
 			newState[guid] = tanking
 			local was = state[guid]
@@ -137,6 +137,7 @@ function M:Scan()
 					-- Tank: an enemy attacks a party member (it never was on you)
 					M:Alert(L.ALERT_TANK, "%s  >  %s", "orange", "soundLoss", UnitName(unit), UnitName(tt))
 				end
+				if (o.gain or o.loss) and hidden ~= nil then TellLimited("aggro", L.LIMITED_AGGRO) end
 				if o.threatHigh and not known and F.Bool(UnitAffectingCombat(unit)) then TellLimited("threat", L.LIMITED_THREAT) end
 				if o.threatHigh and known and not tanking and pct >= (o.threatPct or 90) and Cooldown(guid .. "h", pause) then
 					M:Alert(L.ALERT_HIGH, "%s  (%d%%)", "orange", "soundThreat", UnitName(unit), pct)

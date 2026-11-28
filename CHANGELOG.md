@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 - 2026-11-29
+
+- Fixed: in dungeons and raids the aggro shields stayed green all the time. There the client hides both the threat values and whom an enemy is targeting, so Fray found neither and fell back to green. Now the shield takes the client's hidden "enemy is on you" answer directly: red while the enemy is on you, green otherwise.
+- Threat values are now read one by one: if the client hides only the numbers but still shows the threat state, the state is used instead of throwing everything away.
+- In dungeons and raids the "aggro gained" and "aggro lost" alerts cannot fire, because addons get no readable answer there. Fray says so once per session in chat.
+
 ## 1.3.0 - 2026-11-25
 
 - Fixed: enemies were missing when there were many nameplates around. Only the first 12 nameplate slots were read, but the game hands them out in no particular order; now all of them are.

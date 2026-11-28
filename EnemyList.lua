@@ -34,15 +34,18 @@ local LOST_SECS = 15     -- after losing aggro the enemy stays orange this long 
 
 -- known = threat values readable. Otherwise (Forever, nameplates in combat) only this counts: is the enemy targeting you?
 -- Red = yes; orange = it was on you within the last LOST_SECS (aggro lost); otherwise green.
-local function ThreatStatus(unit, tanking, pct, guid, known)
+-- "hidden": the client keeps both threat and the enemy's target secret (dungeons, raids); the shield then shows
+-- red or green straight from the client's secret answer (see SetStatus).
+local function ThreatStatus(tanking, pct, guid, known, hidden)
 	local now = GetTime()
-	if tanking or F.TargetsMe(unit) then
+	if tanking then
 		hadAggro[guid] = now
 		return "red"
 	end
 	local lastAggro = hadAggro[guid]
 	local lost = lastAggro and now - lastAggro < LOST_SECS and (not known or (pct or 0) >= 15)
 	if lost or (known and (pct or 0) >= (F.db.enemy.threatOrange or 50)) then return "orange" end
+	if hidden ~= nil then return "hidden" end
 	return "green"
 end
 
@@ -140,9 +143,14 @@ local function CreateRow(index)
 	badge.glow:SetTexture(F.TEXROOT .. "Shield-Red")
 	badge.glow:SetBlendMode("ADD")
 	badge.glow:Hide()
-	badge.fill = badge:CreateTexture(nil, "ARTWORK", nil, 1)
+	badge.fill = badge:CreateTexture(nil, "ARTWORK", nil, 0)
 	badge.fill:SetAllPoints()
 	badge.fill:SetTexture(F.TEXROOT .. "Shield-Red")
+	-- second fill on top: red over green, faded in by the client's secret "enemy is on you" answer
+	badge.fillTop = badge:CreateTexture(nil, "ARTWORK", nil, 1)
+	badge.fillTop:SetAllPoints()
+	badge.fillTop:SetTexture(F.TEXROOT .. "Shield-Red")
+	badge.fillTop:Hide()
 	badge.frame = badge:CreateTexture(nil, "ARTWORK", nil, 2)
 	badge.frame:SetAllPoints()
 	badge.frame:SetTexture(F.TEXROOT .. "Shield-Frame")
@@ -365,17 +373,38 @@ end
 
 local STATUS_TEX = { red = "Shield-Red", orange = "Shield-Orange", green = "Shield-Green" }
 
--- grey = enemy out of sight: shield faded, no glow
-local function SetStatus(row, status, grey)
+-- Secret "enemy is on you": green shield with the red one on top, its alpha set by the client.
+-- Returns false if the client lacks SetAlphaFromBoolean (then the caller falls back to green).
+local function SetHiddenStatus(b, hidden)
+	local ok = pcall(b.fillTop.SetAlphaFromBoolean, b.fillTop, hidden, 1, 0)
+		and pcall(b.glow.SetAlphaFromBoolean, b.glow, hidden, 0.9, 0)
+	if not ok then return false end
+	b.fill:SetTexture(F.TEXROOT .. STATUS_TEX.green)
+	b.fillTop:SetTexture(F.TEXROOT .. STATUS_TEX.red)
+	b.fillTop:Show()
+	b.pulse:Stop()
+	b.glow:SetTexture(F.TEXROOT .. STATUS_TEX.red)
+	b.glow:Show()
+	return true
+end
+
+-- grey = enemy out of sight: shield faded, no glow. hidden: secret aggro answer for status "hidden".
+local function SetStatus(row, status, grey, hidden)
 	local b = row.badge
 	b:SetShown(F.db.enemy.showShield ~= false)
-	local tex = F.TEXROOT .. (STATUS_TEX[status] or STATUS_TEX.orange)
-	b.fill:SetTexture(tex)
-	b.glow:SetTexture(tex)
 	b.fill:SetDesaturated(grey and true or false)
 	b.frame:SetDesaturated(grey and true or false)
 	b.fill:SetAlpha(grey and 0.55 or 1)
 	b.frame:SetAlpha(grey and 0.55 or 1)
+	if status == "hidden" and not grey and hidden ~= nil and b.fillTop.SetAlphaFromBoolean
+		and SetHiddenStatus(b, hidden) then
+		return
+	end
+	b.fillTop:Hide()
+	if status == "hidden" then status = "green" end
+	local tex = F.TEXROOT .. (STATUS_TEX[status] or STATUS_TEX.orange)
+	b.fill:SetTexture(tex)
+	b.glow:SetTexture(tex)
 	if not grey and status == "red" then
 		b.glow:SetAlpha(0.9)
 		b.glow:Show()
@@ -538,7 +567,7 @@ local function FillRow(row, e)
 	SetName(row, UnitName(unit))
 	row.name:SetTextColor(1, 0.82, 0)
 	SetMark(row, F.Readable(GetRaidTargetIndex(unit)) and GetRaidTargetIndex(unit) or nil)
-	SetStatus(row, e.status)
+	SetStatus(row, e.status, false, e.hidden)
 	FillPortrait(row, unit)
 
 	F.SetHealthBar(row.hp, unit)
@@ -609,19 +638,19 @@ local cache = {}   -- guid -> last known values of an enemy seen on a nameplate 
 local CACHE_SECS = 20
 local OUT_OF_RANGE_SECS = 45   -- without a combat log: how long an enemy stays listed after its nameplate vanished (out of range)
 
-local STATUS_SCORE = { red = 100, orange = 60, green = 10 }
+local STATUS_SCORE = { red = 100, orange = 60, hidden = 30, green = 10 }
 
 local function Entry(unit, token)
-	local tanking, _, pct, known = F.GetThreat(unit)
+	local tanking, _, pct, known, hidden = F.GetThreat(unit)
 	local guid = UnitGUID(unit)
 	if not F.Readable(guid) or guid == nil then guid = token and ("plate" .. token) or unit end
-	local status = ThreatStatus(unit, tanking, pct, guid, known)
+	local status = ThreatStatus(tanking, pct, guid, known, hidden)
 	local nm = UnitName(unit)
 	if not F.Readable(nm) then nm = "" end
 	-- Sort value: real threat, otherwise roughly from the status
 	local score = (known and pct) or STATUS_SCORE[status] or 0
 	return { unit = unit, name = nm, tanking = tanking, pct = pct or 0, score = score, guid = guid, status = status,
-		token = token, idle = not F.IsEngaged(unit, true) }
+		token = token, hidden = hidden, idle = not F.IsEngaged(unit, true) }
 end
 
 -- Last known values; health only where it is readable (out of combat or on clients without secret values).
