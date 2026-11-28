@@ -232,11 +232,16 @@ end
 F.HasCombatLog = CombatLogGetCurrentEventInfo ~= nil
 F.SCALE100 = CurveConstants and CurveConstants.ScaleTo100
 
--- Is the unit targeting you? (readable, also in combat)
+-- Is the unit targeting you? Returns true/false, and as a second value the client's secret answer when it
+-- hides it: in dungeons and raids comparisons of compound tokens like "nameplate3target" are always secret.
+-- A secret answer cannot be tested, only handed to widgets (SetAlphaFromBoolean ...).
 function F.TargetsMe(unit)
 	local tt = unit .. "target"
-	if not F.Bool(UnitExists(tt)) then return false end
-	return F.Bool(UnitIsUnit(tt, "player"))
+	local exists = UnitExists(tt)
+	if F.Readable(exists) and not exists then return false end
+	local same = UnitIsUnit(tt, "player")
+	if F.Readable(same) then return same and true or false end
+	return false, same
 end
 
 -- Health bar: SetValue/SetMinMaxValues also accept secret values.
@@ -259,24 +264,41 @@ function F.SetPercentText(fs, unit)
 	end
 end
 
--- Returns: tanking (bool), status (0-3, nil = unknown), pct (0-100, nil = unknown), known (bool:
--- threat values were readable). On nameplates threat is secret in combat: then only "targets you" counts.
+-- Returns: tanking (bool), status (0-3, nil = unknown), pct (0-100, nil = unknown), known (bool: the threat
+-- numbers were readable), hidden (the client's secret "enemy is on you" answer, only when neither threat nor
+-- the enemy's target could be read - e.g. in dungeons; usable for display only).
+-- Every value is checked on its own: the client may hide the numbers but still show the threat state.
 function F.GetThreat(unit)
-	local tanking, status, pct
+	local tanking, status, pct, hidden
+	local numbersHidden = false
 	if UnitDetailedThreatSituation then
-		tanking, status, pct = UnitDetailedThreatSituation("player", unit)
-	elseif UnitThreatSituation then
-		status = UnitThreatSituation("player", unit)
-		tanking = status == 3
+		local t, s, p = UnitDetailedThreatSituation("player", unit)
+		if F.Readable(t) then tanking = t else hidden = t end
+		if F.Readable(s) then status = s end
+		if F.Readable(p) then pct = p else numbersHidden = true end
+		if not F.Readable(s) then numbersHidden = true end
 	end
-	local known = F.AllReadable(tanking, status, pct)
-	if not known then tanking, status, pct = nil, nil, nil end
-	if status == nil and F.TargetsMe(unit) then
-		tanking, status = true, 3
+	if status == nil and UnitThreatSituation then
+		local s = UnitThreatSituation("player", unit)
+		if F.Readable(s) then status = s else numbersHidden = true end
 	end
+	if type(status) ~= "number" then status = nil end
+	if type(pct) ~= "number" then pct = nil end
+	-- status 2/3: you are the enemy's current target
+	if status ~= nil and (tanking == nil or not F.Readable(tanking)) then tanking = status >= 2 end
+	if status == nil then
+		local me, secret = F.TargetsMe(unit)
+		if me then
+			tanking, status = true, 3
+		elseif secret ~= nil then
+			hidden = secret
+		end
+	end
+	if tanking ~= nil then hidden = nil end
+	local known = pct ~= nil or not numbersHidden
 	if status and not pct then pct = STATUS_PCT[status] end
 	if tanking then pct = 100 end
-	return tanking and true or false, status, pct, known
+	return tanking and true or false, status, pct, known, hidden
 end
 
 local function IsFriendlyGroupUnit(tt)

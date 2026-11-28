@@ -72,7 +72,9 @@ Everything else (tank mode, modules, grid, single options) is in the settings.
 - **No click-to-target.** Addon code cannot change your target, and secure frames cannot follow a list that re-sorts in
   combat, so the frames are display only.
 - **Secret values.** In combat the client hides some values (e.g. threat numbers on nameplates). Fray only uses what is
-  readable; where threat is hidden it falls back to "is this enemy targeting you".
+  readable; where threat is hidden it falls back to "is this enemy targeting you". In dungeons and raids even that is
+  hidden: the aggro shield still shows red or green (the client draws it from its hidden answer), but aggro alerts,
+  the orange "aggro lost" state and sorting by threat cannot work there.
 - The Blizzard art is loaded from the game client by name. Without Blizzard's target frame art the enemy list stays off
   (and says so in chat). Fonts always come from the client.
 
