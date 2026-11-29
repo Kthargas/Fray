@@ -210,9 +210,10 @@ function M:Init()
 
 	local d = CreateFrame("Frame")
 	d.t = 0
+	-- four checks a second in combat, one out of it
 	d:SetScript("OnUpdate", function(self, dt)
 		self.t = self.t + dt
-		if self.t < 0.25 then return end
+		if self.t < (F.Busy() and 0.25 or 1) then return end
 		self.t = 0
 		M:Scan()
 	end)

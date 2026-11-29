@@ -244,10 +244,45 @@ function F.TargetsMe(unit)
 	return false, same
 end
 
--- Health bar: SetValue/SetMinMaxValues also accept secret values.
-function F.SetHealthBar(bar, unit)
+-- Health bar: SetValue/SetMinMaxValues also accept secret values. smooth: the client glides the bar to the
+-- new value (StatusBar interpolation, where the client has it).
+local SMOOTH = Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut
+function F.SetHealthBar(bar, unit, smooth)
 	bar:SetMinMaxValues(0, UnitHealthMax(unit))
+	if smooth and SMOOTH and pcall(bar.SetValue, bar, UnitHealth(unit), SMOOTH) then return end
 	bar:SetValue(UnitHealth(unit))
+end
+
+-- Something worth watching: you or your group are in combat. Out of it the enemy list and the alerts
+-- check far less often.
+local busyAt, busyValue = 0, false
+function F.Busy()
+	local now = GetTime()
+	if now - busyAt < 0.25 then return busyValue end
+	busyAt = now
+	busyValue = F.CheckBusy()
+	return busyValue
+end
+
+function F.CheckBusy()
+	if InCombatLockdown() or F.Bool(UnitAffectingCombat("player")) or F.Bool(UnitAffectingCombat("pet")) then return true end
+	if F.db and F.db.enemy.showAll then return true end
+	if IsInRaid() then
+		for i = 1, GetNumGroupMembers() do
+			if F.Bool(UnitAffectingCombat("raid" .. i)) then return true end
+		end
+	elseif IsInGroup() then
+		for i = 1, 4 do
+			if F.Bool(UnitAffectingCombat("party" .. i)) then return true end
+		end
+	end
+	return false
+end
+
+-- Dungeons and raids: the client hides threat and whom an enemy targets.
+function F.ThreatHidden()
+	local inside, kind = IsInInstance()
+	return inside and (kind == "party" or kind == "raid") or false
 end
 
 -- Health as percent text: UnitHealthPercent (may be secret) -> SetFormattedText; otherwise calculated.
@@ -432,16 +467,23 @@ function F.CharKey()
 	return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 end
 
--- Switch this character between the shared profile and its own one (a copy of the shared one). Needs a reload.
-function F.SetOwnProfile(own)
-	local char = F.char
-	if (char.own and true or false) == own then return end
-	char.own = own or nil
-	local key = F.CharKey()
-	if own and type(F.root.profiles[key]) ~= "table" then
-		F.root.profiles[key] = CopyTable(F.root.profiles[F.SHARED])
+-- Make another profile the live settings at once (no reload): the modules read F.db when they draw.
+function F.ActivateProfile(name)
+	local db = F.root.profiles[name]
+	Merge(db, defaults)
+	db.frameStyle = nil
+	F.db = db
+	if F.unlocked then F:SetLocked(true) end
+	for _, mname in ipairs(F.order) do
+		local m = F.modules[mname]
+		if m.SetEnabled then
+			local ok, err = pcall(m.SetEnabled, m, F:IsEnabled(mname))
+			if not ok then geterrorhandler()(err) end
+		end
 	end
-	StaticPopup_Show("FRAY_RELOAD")
+	if F.modules.enemy and F.modules.enemy.ApplyLayout then F.modules.enemy:ApplyLayout() end
+	F.ApplyScale()
+	if F.modules.options and F.modules.options.Refresh then F.modules.options:Refresh() end
 end
 
 -- Shapeshift forms that mean tanking (classic-style specs): bear, dire bear, defensive stance.
@@ -650,6 +692,7 @@ boot:RegisterEvent("ADDON_LOADED")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(_, event, arg1)
 	if event == "ADDON_LOADED" and arg1 == ADDON then
+		local fresh = FRAYDB == nil
 		FRAYDB = FRAYDB or {}
 		local root = FRAYDB
 		-- 1.3.0: settings live in profiles. Everything saved so far becomes the shared profile.
@@ -661,7 +704,7 @@ boot:SetScript("OnEvent", function(_, event, arg1)
 		root.chars = root.chars or {}
 		local shared = root.profiles[F.SHARED] or {}
 		root.profiles[F.SHARED] = shared
-		-- Per character: the role and whether the character has its own profile.
+		-- Per character: the role and the profile it uses.
 		local key = F.CharKey()
 		local char = root.chars[key] or {}
 		root.chars[key] = char
@@ -670,8 +713,9 @@ boot:SetScript("OnEvent", function(_, event, arg1)
 			char.role = shared.tank and "TANK" or "AUTO"
 			shared.tank = nil
 		end
-		local name = char.own and key or F.SHARED
-		if type(root.profiles[name]) ~= "table" then root.profiles[name] = CopyTable(shared) end
+		-- 1.4.0: profiles have names; "own settings for this character" becomes a profile named after it.
+		if char.own and type(root.profiles[key]) ~= "table" then root.profiles[key] = CopyTable(shared) end
+		local name = F.Kit.ProfileFor(root, char, key, F.SHARED)
 		local db = root.profiles[name]
 		Merge(db, defaults)
 		-- one-time: the new default sort order is pull order
@@ -679,6 +723,11 @@ boot:SetScript("OnEvent", function(_, event, arg1)
 		-- 1.2.0: Blizzard art only, the frame colour option is gone.
 		db.frameStyle = nil
 		F.root, F.char, F.db = root, char, db
+		F.Kit.Setup({
+			title = L.TITLE, icon = F.ICON, root = root, char = char, charKey = key, shared = F.SHARED,
+			version = F.version, fresh = fresh, news = L.NEWS, welcome = F.WelcomePages,
+			activate = F.ActivateProfile,
+		})
 	elseif event == "PLAYER_LOGIN" then
 		for _, name in ipairs(F.order) do
 			local m = F.modules[name]
@@ -689,6 +738,7 @@ boot:SetScript("OnEvent", function(_, event, arg1)
 			if not ok then geterrorhandler()(err) end
 		end
 		F.ready = true
+		F.Kit.Start()
 	end
 end)
 
@@ -719,6 +769,8 @@ local COMMANDS = {
 	{ "unlock | lock", L.CMD_UNLOCK },
 	{ "test", L.CMD_TEST },
 	{ "plates", L.CMD_PLATES },
+	{ "profiles", L.CMD_PROFILES },
+	{ "setup", L.CMD_SETUP },
 	{ "reset", L.CMD_RESET },
 }
 
@@ -747,6 +799,12 @@ SlashCmdList.FRAY = function(msg)
 		SetCVar("nameplateShowEnemies", 1)
 		pcall(SetCVar, "nameplateMaxDistance", 60)   -- enemies stay listed until they are this far away
 		F.Print(L.PLATES_ON)
+	elseif cmd == "profiles" or cmd == "profile" then
+		F.Kit.ShowManager()
+	elseif cmd == "setup" or cmd == "welcome" then
+		F.Kit.ShowWelcome()
+	elseif cmd == "news" then
+		F.Kit.ShowNews()
 	elseif cmd == "reset" then
 		StaticPopup_Show("FRAY_RESET_ALL")
 	else

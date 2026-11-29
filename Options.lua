@@ -94,11 +94,7 @@ function O:BuildGeneral(category, layout)
 		{ key = "TANK", label = L.ROLE_TANK },
 		{ key = "DPS", label = L.ROLE_DPS },
 	})
-	local own = Settings.RegisterProxySetting(category, "FRAY_CHAR_OWN", Settings.VarType.Boolean, L.OWN_PROFILE, false,
-		function() return F.char.own and true or false end,
-		function(value) F.SetOwnProfile(value) end)
-	self.settings[#self.settings + 1] = own
-	Settings.CreateCheckbox(category, own, L.OWN_PROFILE_TT)
+	self.settings[#self.settings + 1] = F.Kit.ProfileSetting(category, "FRAY_PROFILE")
 
 	Header(layout, L.SECTION_APPEARANCE)
 	self:Slider(category, nil, "scale", L.SCALE, L.SCALE_TT, 1, 0.5, 1.5, 0.05, Percent, F.ApplyScale)
@@ -111,6 +107,7 @@ function O:BuildGeneral(category, layout)
 		end)
 	self.settings[#self.settings + 1] = minimap
 	Settings.CreateCheckbox(category, minimap, L.MINIMAP_BUTTON_TT)
+	self.settings[#self.settings + 1] = F.Kit.NewsSetting(category, "FRAY_NEWS")
 
 	Header(layout, L.SECTION_ARRANGE)
 	local function Grid() F:UpdateGrid() end
@@ -145,6 +142,8 @@ function O:BuildEnemy(category, layout)
 		function() F.modules.enemy:ApplyLayout() end))
 	Dep(self:Checkbox(category, "enemy", "showHeader", L.SHOW_HEADER, L.SHOW_HEADER_TT, true))
 	Dep(self:Checkbox(category, "enemy", "tooltip", L.SHOW_TOOLTIP, L.SHOW_TOOLTIP_TT, true))
+	Dep(self:Checkbox(category, "enemy", "animate", L.ANIMATE, L.ANIMATE_TT, true))
+	Dep(self:Checkbox(category, "enemy", "instanceHint", L.INSTANCE_HINT, L.INSTANCE_HINT_TT, true))
 
 	Header(layout, L.SECTION_AGGRO)
 	local glow = Dep(self:Checkbox(category, "enemy", "showShield", L.SHOW_SHIELD, L.SHOW_SHIELD_TT, true))
@@ -235,24 +234,33 @@ function O:CreateActionsPanel()
 	divider:SetAtlas("Options_HorizontalDivider", true)
 	divider:SetPoint("TOP", 0, -50)
 
-	local y = -70
+	-- the rows scroll below the title (more rows than fit into the settings window)
+	local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+	scroll:SetPoint("TOPLEFT", 0, -60)
+	scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+	local content = CreateFrame("Frame", nil, scroll)
+	content:SetSize(560, 10)
+	scroll:SetScrollChild(content)
+	panel:SetScript("OnSizeChanged", function(_, w) content:SetWidth(math.max(400, (w or 0) - 30)) end)
+
+	local y = -10
 	local function Section(text)
-		local fs = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+		local fs = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
 		fs:SetPoint("TOPLEFT", 7, y - 6)
 		fs:SetText(text)
 		y = y - 36
 	end
 	local function Row(label, buttonText, desc, onClick)
-		local fs = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+		local fs = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 		fs:SetPoint("TOPLEFT", 37, y)
 		fs:SetText(label)
-		local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+		local button = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
 		button:SetSize(200, 26)
-		button:SetPoint("TOPLEFT", panel, "TOPLEFT", 300, y + 6)
+		button:SetPoint("TOPLEFT", content, "TOPLEFT", 300, y + 6)
 		button:SetText(buttonText)
 		button:SetScript("OnClick", onClick)
 		if desc then
-			local d = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+			local d = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 			d:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -6)
 			d:SetPoint("RIGHT", button, "LEFT", -12, 0)
 			d:SetJustifyH("LEFT")
@@ -272,6 +280,11 @@ function O:CreateActionsPanel()
 	Row(L.RESET_POS, L.RESET_BTN, L.RESET_POS_TT, function() F:ResetPositions() end)
 	Row(L.TEST, L.TEST_BTN, L.TEST_TT, function() F.StartTest() end)
 
+	Section(L.SECTION_PRESETS)
+	for _, p in ipairs(F.PRESETS) do
+		Row(p.label, L.APPLY_BTN, p.desc, function() F.ApplyPreset(p.key) end)
+	end
+
 	Section(L.SECTION_TESTS)
 	Row(L.GAIN, L.TEST_ALERT_BTN, nil, function() TestAlert(L.ALERT_AGGRO, "%s", "red", "soundGain", L.TEST_ENEMY) end)
 	Row(L.LOSS, L.TEST_ALERT_BTN, nil, function()
@@ -282,22 +295,14 @@ function O:CreateActionsPanel()
 	end)
 
 	Section(L.SECTION_DATA)
+	Row(F.Kit.L.PROFILES, F.Kit.L.MANAGE, F.Kit.L.MANAGE_TT, function() F.Kit.ShowManager() end)
+	Row(F.Kit.L.SETUP, L.OPEN_BTN, F.Kit.L.SETUP_TT, function() F.Kit.ShowWelcome() end)
 	Row(L.RESET_ALL, L.RESET_BTN, L.RESET_ALL_TT, function() StaticPopup_Show("FRAY_RESET_ALL") end)
 
+	content:SetHeight(-y + 20)
 	panel:SetScript("OnShow", function() lock:SetText(F.unlocked and L.LOCK_BTN or L.UNLOCK_BTN) end)
 	return panel
 end
-
-StaticPopupDialogs["FRAY_RELOAD"] = {
-	text = L.RELOAD_PROFILE,
-	button1 = L.RELOAD_NOW,
-	button2 = L.RELOAD_LATER,
-	OnAccept = function() ReloadUI() end,
-	timeout = 0,
-	whileDead = true,
-	hideOnEscape = true,
-	preferredIndex = 3,
-}
 
 StaticPopupDialogs["FRAY_RESET_ALL"] = {
 	text = L.RESET_CONFIRM,

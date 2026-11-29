@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 - 2026-11-29
+
+- **Welcome window** on the first start: role, the look of the list (standard, compact, large), enemy nameplates, minimap button, test enemies and moving the frames, in three steps. `/fray setup` opens it again.
+- **What's new** after an update: a small window lists the changes (can be switched off).
+- **Named profiles**: choose the profile in the options, switching works at once without a reload. Create, copy, delete, export and import profiles as text (Actions > Profiles, `/fray profiles`). "Own settings for this character" becomes a profile named after the character.
+- **Presets** on the Actions page: standard, compact and large frames, and tank, healer and damage (role, sorting and alerts).
+- **Animations**: an enemy glides to its new place when the list re-sorts, new enemies fade in, health bars move smoothly. Can be switched off.
+- **Dungeons and raids**: an info icon next to the heading explains what the game hides there.
+- **Less work out of combat**: the enemy list checks twice a second and the alerts once a second while you and your group are out of combat; new nameplates, a new target or combat wake the list at once. The nameplate warning is driven by events instead of a timer.
+- Test mode shows creature portraits instead of question marks; the spell name of the cast strip fits into the strip.
+- The Actions page scrolls.
+- The minimap button and the profile and welcome windows come from Kit, the groundwork Fray shares with Mundi and Sundry.
+
 ## 1.3.1 - 2026-11-29
 
 - Fixed: in dungeons and raids the aggro shields stayed green all the time. There the client hides both the threat values and whom an enemy is targeting, so Fray found neither and fell back to green. Now the shield takes the client's hidden "enemy is on you" answer directly: red while the enemy is on you, green otherwise.
