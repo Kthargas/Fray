@@ -7,6 +7,8 @@
 - **Named profiles**: choose the profile in the options, switching works at once without a reload. Create, copy, delete, export and import profiles as text (Actions > Profiles, `/fray profiles`). "Own settings for this character" becomes a profile named after the character.
 - **Presets** on the Actions page: standard, compact and large frames, and tank, healer and damage (role, sorting and alerts).
 - **Animations**: an enemy glides to its new place when the list re-sorts, new enemies fade in, health bars move smoothly. Can be switched off.
+- **Move frames window**: while the frames are unlocked a small window offers the grid, a test fight, resetting the positions and a Done button, so `/fray lock` is not needed any more.
+- **Names in the test fight**: a small label above each part says what it is (enemy list, target cast bar, focus cast bar, alerts).
 - **Interrupt help**: a gold frame around the target and focus cast bars while the cast can be interrupted (also where the game hides that from addons), and the icon of your class's interrupt next to the bar with its cooldown. Both can be switched off.
 - **Fight summary** (optional, off by default): after each fight one line in chat with its length, the enemies, how many died and how often you gained or lost aggro.
 - **Dungeons and raids**: an info icon next to the heading explains what the game hides there.

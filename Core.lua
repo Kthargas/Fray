@@ -678,6 +678,61 @@ function F:UpdateGrid()
 	gridFrame:Show()
 end
 
+-- Small window while the frames are unlocked (like Mundi's layout editor): grid, test fight, reset and
+-- the button that locks the frames again, so nobody has to type /fray lock.
+local function EditDialog()
+	if F.editDialog then return F.editDialog end
+	local f = F.Kit.Window("EditMode", L.EDIT_TITLE, 350, 236)
+	f:ClearAllPoints()
+	f:SetPoint("TOP", UIParent, "TOP", 0, -120)
+	local area = f.Inset
+	local text = area:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	text:SetPoint("TOPLEFT", 12, -10)
+	text:SetPoint("TOPRIGHT", -12, -10)
+	text:SetJustifyH("LEFT")
+	text:SetText(L.EDIT_TEXT)
+
+	local grid = CreateFrame("CheckButton", nil, area, "UICheckButtonTemplate")
+	grid:SetSize(26, 26)
+	grid:SetPoint("TOPLEFT", text, "BOTTOMLEFT", -4, -8)
+	local gridLabel = grid.Text or grid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	gridLabel:ClearAllPoints()
+	gridLabel:SetPoint("LEFT", grid, "RIGHT", 2, 0)
+	gridLabel:SetText(L.EDIT_GRID)
+	grid:SetScript("OnClick", function(self)
+		F.db.grid.enabled = self:GetChecked() and true or false
+		F:UpdateGrid()
+	end)
+	f.grid = grid
+
+	local test = F.Kit.Button(area, L.EDIT_TEST, 140)
+	test:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 4, -6)
+	test:SetScript("OnClick", function() F.StartTest(nil, true) end)
+	local reset = F.Kit.Button(area, L.EDIT_RESET, 170)
+	reset:SetPoint("LEFT", test, "RIGHT", 6, 0)
+	reset:SetScript("OnClick", function()
+		F:ResetPositions()
+		F:SetLocked(false)
+	end)
+
+	local done = F.Kit.Button(f, L.EDIT_DONE, 140)
+	done:SetPoint("BOTTOMRIGHT", -6, 4)
+	done:SetScript("OnClick", function() F:SetLocked(true) end)
+	local options = F.Kit.Button(f, L.EDIT_OPTIONS, 110)
+	options:SetPoint("RIGHT", done, "LEFT", -4, 0)
+	options:SetScript("OnClick", function()
+		F:SetLocked(true)
+		F.OpenOptions()
+	end)
+	if ButtonFrameTemplate_ShowButtonBar then ButtonFrameTemplate_ShowButtonBar(f) end
+	-- closing the window (X or Esc) locks the frames too
+	f:HookScript("OnHide", function()
+		if F.unlocked and not F.locking then F:SetLocked(true) end
+	end)
+	F.editDialog = f
+	return f
+end
+
 function F:SetLocked(locked)
 	if not locked and InCombatLockdown() then
 		F.Print(L.NOT_IN_COMBAT)
@@ -701,9 +756,14 @@ function F:SetLocked(locked)
 		end
 	end
 	F:UpdateGrid()
+	local dialog = EditDialog()
 	if F.unlocked then
-		F.Print(F.db.grid.enabled and L.UNLOCKED_GRID or L.UNLOCKED)
+		dialog.grid:SetChecked(F.db.grid.enabled and true or false)
+		dialog:Show()
 	else
+		F.locking = true
+		dialog:Hide()
+		F.locking = nil
 		F.Print(L.LOCKED)
 	end
 end
@@ -722,6 +782,11 @@ F:On("PLAYER_REGEN_DISABLED", function()
 		end
 		F.unlocked = false
 		F:UpdateGrid()
+		if F.editDialog then
+			F.locking = true
+			F.editDialog:Hide()
+			F.locking = nil
+		end
 		F.Print(L.COMBAT_LOCKED)
 	end
 end)
@@ -812,11 +877,54 @@ local function WakeList()
 	if enemy then enemy.wake = true end
 end
 
+-- While the test fight runs, a small name above each part says what it is (enemy list, target cast
+-- bar ...). Only parts that are showing get one.
+local labels = {}
+local labelDriver
+local function UpdateLabels()
+	local on = F.DemoTime() ~= nil and not F.unlocked
+	for _, m in ipairs(F.movables) do
+		local fs = labels[m.key]
+		if on and not fs then
+			fs = UIParent:CreateFontString(nil, "OVERLAY")
+			fs:SetFont(F.FONT, 10, "OUTLINE")
+			fs:SetTextColor(1, 0.82, 0)
+			fs:SetText(m.label)
+			labels[m.key] = fs
+		end
+		if fs then
+			local show = on and m.frame:IsVisible() and m.frame:GetAlpha() > 0.05
+			if show then
+				fs:ClearAllPoints()
+				-- the enemy list has its heading above it
+				fs:SetPoint("BOTTOMLEFT", m.frame, "TOPLEFT", 2, m.key == "enemy" and 22 or 2)
+			end
+			fs:SetShown(show and true or false)
+		end
+	end
+	if not on and labelDriver then labelDriver:Hide() end
+end
+
+local function ShowLabels()
+	if not labelDriver then
+		labelDriver = CreateFrame("Frame")
+		local t = 0
+		labelDriver:SetScript("OnUpdate", function(_, dt)
+			t = t + dt
+			if t < 0.1 then return end
+			t = 0
+			UpdateLabels()
+		end)
+	end
+	labelDriver:Show()
+end
+
 -- secs: how long (default one round); quiet: no chat line and no alerts (preview of the welcome window)
 function F.StartTest(secs, quiet)
 	F.demoStart = GetTime()
 	F.demoUntil = GetTime() + (secs or F.DEMO_LOOP)
 	WakeList()
+	ShowLabels()
 	if F.demoTicker then F.demoTicker:Cancel() end
 	F.demoTicker = nil
 	local alerts = F.modules.alerts
@@ -841,6 +949,7 @@ end
 
 function F.StopTest()
 	F.demoUntil = nil
+	UpdateLabels()
 	if F.demoTicker then F.demoTicker:Cancel() end
 	F.demoTicker = nil
 	WakeList()
