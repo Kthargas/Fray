@@ -50,6 +50,7 @@ end
 function M:Alert(title, sub, kind, soundOpt, ...)
 	local f = M.frame
 	if not f then return end
+	if not F.DemoTime() then F.NoteAlert(title) end
 	-- Two banners: a new alert never wipes one that is still showing; it takes the free banner, or the
 	-- older one when both are busy.
 	local second = M.second
@@ -210,9 +211,10 @@ function M:Init()
 
 	local d = CreateFrame("Frame")
 	d.t = 0
+	-- four checks a second in combat, one out of it
 	d:SetScript("OnUpdate", function(self, dt)
 		self.t = self.t + dt
-		if self.t < 0.25 then return end
+		if self.t < (F.Busy() and 0.25 or 1) then return end
 		self.t = 0
 		M:Scan()
 	end)

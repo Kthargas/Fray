@@ -185,9 +185,11 @@ local function CreateRow(index)
 	row.cast.back = row.cast:CreateTexture(nil, "BACKGROUND")
 	row.cast.back:SetAllPoints()
 	row.cast.back:SetColorTexture(0.04, 0.03, 0.02, 0.8)
-	row.cast.text = F.CreateText(row.cast, 10, "CENTER", "OVERLAY")
-	row.cast.text:SetFont(F.FONT, 10, "OUTLINE")
+	-- small enough to stay inside the strip, cut off at its ends
+	row.cast.text = F.CreateText(row.cast, 8, "CENTER", "OVERLAY")
+	row.cast.text:SetFont(F.FONT, 8, "OUTLINE")
 	row.cast.text:SetPoint("CENTER", row.cast, "CENTER", 0, 0)
+	row.cast.text:SetWidth(120 * S)
 	row.cast.text:SetTextColor(1, 0.92, 0.7)
 	-- Blizzard's cast bar frame around the strip (three parts of UI-CastingBar-Frame), visible with the strip
 	row.castFrame = CreateFrame("Frame", nil, row)
@@ -494,10 +496,16 @@ local function UpdateAuras(row, unit)
 	for i = shown + 1, MAX_AURAS do row.auras[i]:Hide() end
 end
 
+-- Alpha of a row; a row that fades in multiplies it with its fade (see Animate).
+local function SetRowAlpha(row, a)
+	row.baseAlpha = a
+	row:SetAlpha(a * (row.fade or 1))
+end
+
 local function FillCached(row, e)
 	local c = e.cache
 	row.unit = nil
-	row:SetAlpha(0.55)
+	SetRowAlpha(row, 0.55)
 	SetName(row, c.name)
 	row.name:SetTextColor(0.8, 0.8, 0.8)
 	-- last known health, as far as it was readable
@@ -560,7 +568,7 @@ end
 
 local function FillRow(row, e)
 	if e.cache then return FillCached(row, e) end
-	row:SetAlpha(1)
+	SetRowAlpha(row, 1)
 	local unit = e.unit
 	row.unit = unit
 
@@ -570,7 +578,8 @@ local function FillRow(row, e)
 	SetStatus(row, e.status, false, e.hidden)
 	FillPortrait(row, unit)
 
-	F.SetHealthBar(row.hp, unit)
+	-- the bar glides to a new value of the same enemy; a row that now shows another enemy jumps
+	F.SetHealthBar(row.hp, unit, row.sameEnemy and F.db.enemy.animate ~= false)
 	UpdateCast(row, unit)
 	UpdatePower(row, unit)
 	F.SetPercentText(row.info, unit)
@@ -579,41 +588,70 @@ local function FillRow(row, e)
 	UpdateAuras(row, unit)
 end
 
--- Test mode (/fray test): placeholder enemies instead of real units.
-local DEMO_ENEMIES = {
-	{ name = "Aggro Boar", status = "red", frac = 0.79, mark = 8, selected = true, elite = true,
-		debuff = "Interface\\Icons\\Spell_Shadow_ShadowWordPain" },
-	{ name = "Guard Dog", status = "orange", frac = 0.46, cast = "Shadow Bolt", castLen = 3 },
-	{ name = "Plague Servant", status = "orange", frac = 0.91, mark = 1, power = 0.65 },
-	{ name = "Sleeping Wolf", status = "green", frac = 1.0 },
+-- Test mode (/fray test): placeholder enemies instead of real units, following the timeline of the test
+-- fight (F.DemoTime). Portraits: creature icons of the game, round like a real portrait.
+local DEMO = {
+	boar = { key = "demo-boar", name = L.DEMO_BOAR, status = "red", mark = 8, selected = true, elite = true,
+		debuff = "Interface\\Icons\\Spell_Shadow_ShadowWordPain", portrait = "Interface\\Icons\\Ability_Hunter_Pet_Boar" },
+	dog = { key = "demo-dog", name = L.DEMO_DOG, status = "orange", frac = 0.46, cast = L.DEMO_CAST, castLen = 3,
+		portrait = "Interface\\Icons\\Ability_Hunter_Pet_Hyena" },
+	servant = { key = "demo-servant", name = L.DEMO_SERVANT, status = "orange", mark = 1, power = 0.65,
+		portrait = "Interface\\Icons\\Spell_Shadow_RaiseDead" },
+	wolf = { key = "demo-wolf", name = L.DEMO_WOLF, portrait = "Interface\\Icons\\Ability_Hunter_Pet_Wolf" },
+	spider = { key = "demo-spider", name = L.DEMO_SPIDER, status = "green",
+		portrait = "Interface\\Icons\\Ability_Hunter_Pet_Spider" },
 }
 
-local function DemoActive()
-	return M.demoUntil and GetTime() < M.demoUntil
-end
-
-function M:StartDemo(secs)
-	M.demoUntil = GetTime() + (secs or 20)
+-- What the list shows t seconds into the test fight
+local function DemoList(t)
+	local D = DEMO
+	D.boar.frac = math.max(0.2, 0.79 - t * 0.02)
+	-- the servant takes damage, dies after 6 seconds and is gone 1.5 seconds later: the rows below move up
+	D.servant.frac = t < 2 and 0.91 or math.max(0, 0.91 - (t - 2) * 0.23)
+	D.servant.dead = t >= 6
+	-- a new enemy joins after 11 seconds (fades in) and loses health
+	D.spider.frac = math.max(0.35, 1 - math.max(0, t - 13) * 0.04)
+	-- after 16 seconds the wolf has high threat on you: it turns red and moves up past the hound
+	local wolfUp = t >= 16
+	D.wolf.status = wolfUp and "red" or "green"
+	D.wolf.frac = wolfUp and math.max(0.5, 1 - (t - 16) * 0.05) or 1
+	local list = { D.boar }
+	if wolfUp then list[#list + 1] = D.wolf end
+	list[#list + 1] = D.dog
+	if t < 7.5 then list[#list + 1] = D.servant end
+	if not wolfUp then list[#list + 1] = D.wolf end
+	if t >= 11 then list[#list + 1] = D.spider end
+	return list
 end
 
 local function FillDemo(row, d)
 	row.unit = nil
-	row:SetAlpha(1)
+	SetRowAlpha(row, d.dead and 0.55 or 1)
 	row.name:SetText(d.name)
-	row.name:SetTextColor(1, 0.82, 0)
-	row.hp:SetValue(d.frac)
+	if d.dead then row.name:SetTextColor(0.6, 0.6, 0.6) else row.name:SetTextColor(1, 0.82, 0) end
+	row.hp:SetMinMaxValues(0, 1)
+	if row.sameEnemy and F.db.enemy.animate ~= false and Enum and Enum.StatusBarInterpolation then
+		row.hp:SetValue(d.frac, Enum.StatusBarInterpolation.ExponentialEaseOut)
+	else
+		row.hp:SetValue(d.frac)
+	end
 	ClearPortrait(row)
+	if d.portrait then
+		row.portrait:SetTexture(d.portrait)
+		row.portrait:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		row.portrait:SetDesaturated(d.dead and true or false)
+	end
 	if d.elite then SetDragon(row, "gold") end
-	if d.power then
+	if d.power and not d.dead then
 		row.power:SetMinMaxValues(0, 1)
 		row.power:SetValue(d.power)
 		row.power:Show()
 	else
 		row.power:Hide()
 	end
-	SetStatus(row, d.status)
+	SetStatus(row, d.status, d.dead)
 	SetMark(row, d.mark)
-	if d.cast then
+	if d.cast and not d.dead then
 		row.cast:SetMinMaxValues(0, d.castLen)
 		row.cast:SetValue(GetTime() % d.castLen)
 		row.cast:Show()
@@ -621,17 +659,96 @@ local function FillDemo(row, d)
 	else
 		row.cast:Hide()
 	end
-	row.info:SetText(string.format("%d%%", math.floor(d.frac * 100 + 0.5)))
-	row.info:SetTextColor(0.9, 0.9, 0.9)
+	if d.dead then
+		row.info:SetText(L.DEAD)
+		row.info:SetTextColor(0.7, 0.7, 0.7)
+	else
+		row.info:SetText(string.format("%d%%", math.floor(d.frac * 100 + 0.5)))
+		row.info:SetTextColor(0.9, 0.9, 0.9)
+	end
 	SetSelected(row, d.selected)
 	HideAuras(row)
-	if d.debuff and F.db.enemy.showDebuffs ~= false then
+	if d.debuff and not d.dead and F.db.enemy.showDebuffs ~= false then
 		local a = row.auras[1]
 		a.icon:SetTexture(d.debuff)
 		a.count:SetText("")
 		a.cd:Clear()
 		a:Show()
 	end
+end
+
+------------------------------------------------------------------------
+-- Animations: an enemy that changes its place in the list glides there, a new one fades in.
+-- The rows stay in their slots; only what a slot shows changes, so the slot starts at the place of the
+-- enemy's old slot and moves home.
+------------------------------------------------------------------------
+local SLIDE_SECS, FADE_SECS = 0.18, 0.22
+local lastSlot = {}     -- guid -> slot in the previous update
+local animating = false
+
+local function SlotY(i)
+	return -((i - 1) % PerCol()) * PITCH + YOFF
+end
+
+local function SlotX(i)
+	return math.floor((i - 1) / PerCol()) * (ROW_W + AuraWidth() + COLGAP)
+end
+
+local function PlaceRow(row, dy)
+	row:ClearAllPoints()
+	row:SetPoint("TOPLEFT", M.frame, "TOPLEFT", SlotX(row.slot), SlotY(row.slot) + (dy or 0))
+end
+
+local function Track(row, key, i)
+	if F.db.enemy.animate == false then
+		row.key = key
+		return
+	end
+	local now = GetTime()
+	if row.key ~= key then
+		local from = lastSlot[key]
+		if from and from ~= i and SlotX(from) == SlotX(i) and row:IsShown() then
+			row.slideFrom = SlotY(from) - SlotY(i)
+			row.slideStart = now
+			animating = true
+		elseif not from then
+			row.fadeStart = now
+			row.fade = 0
+			animating = true
+		end
+	end
+	row.key = key
+end
+
+local function Ease(p) return 1 - (1 - p) * (1 - p) * (1 - p) end
+
+local function Animate()
+	if not animating then return end
+	local now, busy = GetTime(), false
+	for i = 1, MAX_ROWS do
+		local row = rows[i]
+		if row.slideStart then
+			local p = (now - row.slideStart) / SLIDE_SECS
+			if p >= 1 or not row:IsShown() then
+				row.slideStart = nil
+				PlaceRow(row, 0)
+			else
+				PlaceRow(row, row.slideFrom * (1 - Ease(p)))
+				busy = true
+			end
+		end
+		if row.fadeStart then
+			local p = (now - row.fadeStart) / FADE_SECS
+			if p >= 1 or not row:IsShown() then
+				row.fadeStart, row.fade = nil, 1
+			else
+				row.fade = Ease(p)
+				busy = true
+			end
+			row:SetAlpha((row.baseAlpha or 1) * (row.fade or 1))
+		end
+	end
+	animating = busy
 end
 
 local cache = {}   -- guid -> last known values of an enemy seen on a nameplate (for "out of sight")
@@ -772,19 +889,36 @@ local function ApplyRowOptions(row)
 end
 
 function M:Update()
-	if DemoActive() then
-		M:SetCount(#DEMO_ENEMIES)
+	local t = F.DemoTime()
+	if t then
+		local list = DemoList(t)
+		M:SetCount(#list)
+		local maxRows = math.min(MAX_ROWS, F.db.enemy.maxRows or 12)
+		local slots = {}
 		for i = 1, MAX_ROWS do
-			local row, d = rows[i], DEMO_ENEMIES[i]
-			if d then
+			local row, d = rows[i], list[i]
+			if d and i <= maxRows then
+				slots[d.key] = i
+				row.sameEnemy = row.key == d.key and row:IsShown()
+				Track(row, d.key, i)
 				FillDemo(row, d)
 				ApplyRowOptions(row)
 				row:Show()
 			else
+				row.key = nil
 				row:Hide()
 			end
 		end
+		lastSlot = slots
+		M.demoShown = true
 		return
+	elseif M.demoShown then
+		M.demoShown = nil
+		lastSlot = {}
+		for i = 1, MAX_ROWS do
+			rows[i].key = nil
+			rows[i].portrait:SetDesaturated(false)
+		end
 	end
 
 	local list, seen = {}, {}
@@ -793,23 +927,34 @@ function M:Update()
 	-- out-of-sight enemies stay listed, unless the same enemy is visible again (other nameplate / target)
 	CachedEntries(list, seen, present)
 	SortEntries(list)
+	if F.fight then
+		for _, e in ipairs(list) do F.NoteEnemy(e.guid) end
+	end
 
 	local maxRows = math.min(MAX_ROWS, F.db.enemy.maxRows or 12)
 	M:SetCount(#list)
+	local slots = {}
 	for i = 1, MAX_ROWS do
 		local row, e = rows[i], list[i]
 		if e and i <= maxRows then
+			local key = tostring(e.guid)
+			slots[key] = i
+			row.sameEnemy = row.key == key and row:IsShown()
+			Track(row, key, i)
 			FillRow(row, e)
 			ApplyRowOptions(row)
 			row:Show()
 		else
+			row.key = nil
 			row:Hide()
 		end
 	end
+	lastSlot = slots
 end
 
 -- Heading with the number of enemies (all of them, also those beyond the row limit)
 function M:SetCount(n)
+	M.count = n
 	local h = M.frame and M.frame.header
 	if not h then return end
 	if F.db.enemy.showHeader ~= false and n > 0 then
@@ -818,6 +963,29 @@ function M:SetCount(n)
 	else
 		h:Hide()
 	end
+	if M.hint then M.hint:SetShown(h:IsShown() and F.db.enemy.instanceHint ~= false and F.ThreatHidden()) end
+end
+
+-- Small info icon next to the heading in dungeons and raids, where the client hides threat:
+-- the tooltip says what still works there.
+function M:CreateInstanceHint()
+	local hint = CreateFrame("Frame", nil, M.frame)
+	hint:SetSize(16, 16)
+	hint:SetPoint("LEFT", M.frame.header, "RIGHT", 4, 0)
+	local icon = hint:CreateTexture(nil, "OVERLAY")
+	icon:SetAllPoints()
+	icon:SetTexture("Interface\\FriendsFrame\\InformationIcon")
+	hint:EnableMouse(true)
+	if hint.SetMouseClickEnabled then hint:SetMouseClickEnabled(false) end
+	hint:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip_SetTitle(GameTooltip, L.INSTANCE_HINT_TITLE)
+		GameTooltip:AddLine(L.INSTANCE_HINT_TEXT, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	hint:SetScript("OnLeave", GameTooltip_Hide)
+	hint:Hide()
+	M.hint = hint
 end
 
 -- Column layout (enemies per column is configurable)
@@ -825,8 +993,9 @@ function M:ApplyLayout()
 	if not M.frame then return end
 	local pc = PerCol()
 	for i, row in ipairs(rows) do
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", M.frame, "TOPLEFT", math.floor((i - 1) / pc) * (ROW_W + AuraWidth() + COLGAP), -((i - 1) % pc) * PITCH + YOFF)
+		row.slot = i
+		row.slideStart = nil
+		PlaceRow(row, 0)
 	end
 	-- The frame (and its mover) is only as large as the rows that can be shown.
 	local shown = math.min(MAX_ROWS, F.db.enemy.maxRows or 12)
@@ -853,13 +1022,25 @@ function M:Init()
 	f.header:SetFontObject("GameFontNormal")
 	f.header:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 22 * S, YOFF + 1)
 	f.header:Hide()
+	-- Ten updates a second while something is going on; out of combat with an empty list two are enough.
+	-- New nameplates, a new target and combat wake it up at once.
 	f.t = 0
 	f:SetScript("OnUpdate", function(self, dt)
 		self.t = self.t + dt
-		if self.t < 0.1 then return end
-		self.t = 0
-		M:Update()
+		local interval = (M.count or 0) > 0 and 0.1 or (F.Busy() and 0.1) or 0.5
+		if self.t >= interval or M.wake then
+			self.t = 0
+			M.wake = false
+			M:Update()
+		end
+		Animate()
 	end)
+	local function Wake() M.wake = true end
+	for _, event in ipairs({ "NAME_PLATE_UNIT_ADDED", "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_DISABLED",
+		"UNIT_THREAT_LIST_UPDATE", "PLAYER_FOCUS_CHANGED" }) do
+		F:On(event, Wake)
+	end
+	M:CreateInstanceHint()
 
 	M:InitPlateWarning()
 end
@@ -895,15 +1076,20 @@ function M:InitPlateWarning()
 	end
 	F:On("PLAYER_REGEN_DISABLED", Chat)
 
-	local ticker = CreateFrame("Frame")
-	ticker.t = 0
-	ticker:SetScript("OnUpdate", function(self, dt)
-		self.t = self.t + dt
-		if self.t < 0.5 then return end
-		self.t = 0
-		local show = PlatesOff() and (UnitAffectingCombat("player") or GetTime() < loginUntil)
+	-- Shown in combat and for a few seconds after login; checked when one of these changes.
+	local function Refresh()
+		local show = PlatesOff() and (F.Bool(UnitAffectingCombat("player")) or InCombatLockdown() or GetTime() < loginUntil)
 		w:SetShown(show and true or false)
-	end)
+	end
+	M.RefreshPlateWarning = Refresh
+	for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "CVAR_UPDATE", "PLAYER_ENTERING_WORLD" }) do
+		F:On(event, function()
+			Refresh()
+			C_Timer.After(0.3, Refresh)   -- the combat flags settle a moment after the event
+		end)
+	end
+	C_Timer.After(12.5, Refresh)
+	Refresh()
 	if PlatesOff() then Chat() end
 end
 

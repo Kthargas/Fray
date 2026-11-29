@@ -36,7 +36,11 @@ the game's own target frame. It re-sorts live, closes gaps when an enemy dies an
 ### More
 - Target and focus **cast bars** built from Blizzard's casting bar (background, fill for casts, channels and uninterruptible casts, spark and frame), red "Interrupted" and a fade-out at the end; casts of your own group are hidden by default.
 - A classic minimap button with the Fray logo, the same frame as Mundi's (left click: options, right click: lock/unlock frames; can be hidden), and an entry in the addon compartment. Mundi can collect the button into its addon button window.
-- Role per character (automatic, tank, damage or healer) and optional own settings per character.
+- Role per character (automatic, tank, damage or healer).
+- Named profiles: switch at once, create, copy, delete, export and import them as text (`/fray profiles`).
+- Presets: standard, compact and large frames; tank, healer and damage.
+- A welcome window on the first start (`/fray setup`) and a "What's new" window after updates.
+- Animations: enemies glide to their new place, new ones fade in, health bars move smoothly.
 - Settings built into the game's own options (Esc > Options > AddOns > Fray, with the pages Enemy list, Cast bars, Alerts and Actions; laid out like Mundi's), a frame mover with grid and live coordinates, global and per-element scale and a test mode.
 - English and German.
 
@@ -63,6 +67,8 @@ resetting everything are on the **Actions** page below it.
 | `/fray unlock` / `lock` | Move the frames (drag the blue overlays; hold Alt for free placement) |
 | `/fray test` | Show placeholder frames and a test alert |
 | `/fray plates` | Enable enemy nameplates |
+| `/fray profiles` | Manage profiles (create, copy, delete, export, import) |
+| `/fray setup` | Open the welcome window again |
 | `/fray reset` | Reset all settings (asks first) |
 
 Everything else (tank mode, modules, grid, single options) is in the settings.

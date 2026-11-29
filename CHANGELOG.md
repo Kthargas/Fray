@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.0 - 2026-11-29
+
+- **Welcome window** on the first start: role, the look of the list (standard, compact, large), enemy nameplates, minimap button, test enemies and moving the frames, in three steps. `/fray setup` opens it again.
+- **What's new** after an update: a small window lists the changes (can be switched off).
+- **Named profiles**: choose the profile in the options, switching works at once without a reload. Create, copy, delete, export and import profiles as text (Actions > Profiles, `/fray profiles`). "Own settings for this character" becomes a profile named after the character.
+- **Presets** on the Actions page: standard, compact and large frames, and tank, healer and damage (role, sorting and alerts).
+- **Animations**: an enemy glides to its new place when the list re-sorts, new enemies fade in, health bars move smoothly. Can be switched off.
+- **Move frames window**: while the frames are unlocked a small window offers the grid, a test fight, resetting the positions and a Done button, so `/fray lock` is not needed any more.
+- **Names in the test fight**: a small label above each part says what it is (enemy list, target cast bar, focus cast bar, alerts).
+- **Interrupt help**: a gold frame around the target and focus cast bars while the cast can be interrupted (also where the game hides that from addons), and the icon of your class's interrupt next to the bar with its cooldown. Both can be switched off.
+- **Fight summary** (optional, off by default): after each fight one line in chat with its length, the enemies, how many died and how often you gained or lost aggro.
+- **Dungeons and raids**: an info icon next to the heading explains what the game hides there.
+- **Less work out of combat**: the enemy list checks twice a second and the alerts once a second while you and your group are out of combat; new nameplates, a new target or combat wake the list at once. The nameplate warning is driven by events instead of a timer.
+- **Test mode is a short fight** (30 seconds, `/fray test`): health drops, an enemy dies and the rows below move up, a new enemy fades in, threat changes, the target cast bar casts Shadow Bolt (finished and interrupted), the focus cast bar channels, and aggro gained, aggro lost and high threat alerts appear. Creature portraits instead of question marks; the spell name of the cast strip fits into the strip.
+- **Live preview in the welcome window**: while you choose standard, compact or large, the test enemies and cast bars are on screen and change with your choice.
+- The Actions page scrolls.
+- The minimap button and the profile and welcome windows come from Kit, the groundwork Fray shares with Mundi and Sundry.
+
 ## 1.3.1 - 2026-11-29
 
 - Fixed: in dungeons and raids the aggro shields stayed green all the time. There the client hides both the threat values and whom an enemy is targeting, so Fray found neither and fell back to green. Now the shield takes the client's hidden "enemy is on you" answer directly: red while the enemy is on you, green otherwise.

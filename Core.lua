@@ -106,10 +106,11 @@ local defaults = {
 	enemy = { showAll = false, perCol = 6, threatOrange = 50, maxRows = 12, sort = "pull",
 		plateWarn = true, showPercent = true, showPower = true, showMarker = true, showElite = true, showShield = true,
 		tooltip = true, showDebuffs = true, showHeader = true },
-	cast = { onlyHostile = false, hideGroup = true, target = true, focus = true, showIcon = true, showTime = true },
+	cast = { onlyHostile = false, hideGroup = true, target = true, focus = true, showIcon = true, showTime = true,
+		kick = true, kickGlow = true },
 	alerts = { sound = true, lowHealth = true, lowHealthPct = 25, gain = true, gainTank = false, loss = true,
 		tankWarn = true, threatHigh = true, threatPct = 90, onlyInGroup = true, onlyInCombat = true, pause = 8,
-		hold = 2.6, textSize = 24, showName = true,
+		hold = 2.6, textSize = 24, showName = true, summary = false,
 		soundGain = "raid", soundLoss = "alarm", soundThreat = "boss", soundLow = "alarm" },
 }
 
@@ -244,10 +245,45 @@ function F.TargetsMe(unit)
 	return false, same
 end
 
--- Health bar: SetValue/SetMinMaxValues also accept secret values.
-function F.SetHealthBar(bar, unit)
+-- Health bar: SetValue/SetMinMaxValues also accept secret values. smooth: the client glides the bar to the
+-- new value (StatusBar interpolation, where the client has it).
+local SMOOTH = Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut
+function F.SetHealthBar(bar, unit, smooth)
 	bar:SetMinMaxValues(0, UnitHealthMax(unit))
+	if smooth and SMOOTH and pcall(bar.SetValue, bar, UnitHealth(unit), SMOOTH) then return end
 	bar:SetValue(UnitHealth(unit))
+end
+
+-- Something worth watching: you or your group are in combat. Out of it the enemy list and the alerts
+-- check far less often.
+local busyAt, busyValue = 0, false
+function F.Busy()
+	local now = GetTime()
+	if now - busyAt < 0.25 then return busyValue end
+	busyAt = now
+	busyValue = F.CheckBusy()
+	return busyValue
+end
+
+function F.CheckBusy()
+	if InCombatLockdown() or F.Bool(UnitAffectingCombat("player")) or F.Bool(UnitAffectingCombat("pet")) then return true end
+	if F.db and F.db.enemy.showAll then return true end
+	if IsInRaid() then
+		for i = 1, GetNumGroupMembers() do
+			if F.Bool(UnitAffectingCombat("raid" .. i)) then return true end
+		end
+	elseif IsInGroup() then
+		for i = 1, 4 do
+			if F.Bool(UnitAffectingCombat("party" .. i)) then return true end
+		end
+	end
+	return false
+end
+
+-- Dungeons and raids: the client hides threat and whom an enemy targets.
+function F.ThreatHidden()
+	local inside, kind = IsInInstance()
+	return inside and (kind == "party" or kind == "raid") or false
 end
 
 -- Health as percent text: UnitHealthPercent (may be secret) -> SetFormattedText; otherwise calculated.
@@ -324,6 +360,11 @@ if F.HasCombatLog then
 		if not sGUID or not dGUID or not sub then return end
 		if sub == "UNIT_DIED" or sub == "PARTY_KILL" or sub == "UNIT_DESTROYED" then
 			F.recent[dGUID] = nil
+			local fight = F.fight
+			if sub == "UNIT_DIED" and fight and fight.seen[dGUID] and not fight.dead[dGUID] then
+				fight.dead[dGUID] = true
+				fight.killed = fight.killed + 1
+			end
 			return
 		end
 		if sub:find("^ENVIRONMENTAL") then return end
@@ -339,6 +380,42 @@ end
 -- guid -> true once the enemy was seen fighting us/our group; stays while it is in combat
 F.tagged = {}
 F:On("PLAYER_REGEN_ENABLED", function() wipe(F.tagged) end)
+
+-- Fight summary (optional): one chat line after combat with its length, the enemies on the list, how
+-- many of them died (where the client has a combat log) and how often you lost or gained aggro.
+function F.NoteEnemy(guid)
+	local fight = F.fight
+	if not fight or guid == nil or not F.Readable(guid) or fight.seen[guid] then return end
+	fight.seen[guid] = true
+	fight.count = fight.count + 1
+end
+
+function F.NoteAlert(title)
+	local fight = F.fight
+	if not fight then return end
+	if title == L.ALERT_LOST then fight.lost = fight.lost + 1 end
+	if title == L.ALERT_AGGRO then fight.gained = fight.gained + 1 end
+end
+
+F:On("PLAYER_REGEN_DISABLED", function()
+	F.fight = { start = GetTime(), seen = {}, dead = {}, count = 0, killed = 0, lost = 0, gained = 0 }
+end)
+F:On("PLAYER_REGEN_ENABLED", function()
+	local fight = F.fight
+	F.fight = nil
+	if not (fight and F.db and F.db.alerts.summary) then return end
+	local secs = GetTime() - fight.start
+	if secs < 5 or fight.count == 0 then return end
+	local parts = { L.SUMMARY_TIME:format(math.floor(secs / 60), math.floor(secs % 60)) }
+	if F.HasCombatLog then
+		parts[#parts + 1] = L.SUMMARY_ENEMIES_KILLED:format(fight.count, fight.killed)
+	else
+		parts[#parts + 1] = L.SUMMARY_ENEMIES:format(fight.count)
+	end
+	if fight.gained > 0 then parts[#parts + 1] = L.SUMMARY_GAINED:format(fight.gained) end
+	if fight.lost > 0 then parts[#parts + 1] = L.SUMMARY_LOST:format(fight.lost) end
+	F.Print(L.SUMMARY .. " " .. table.concat(parts, ", "))
+end)
 
 -- An enemy fighting us or our group (or all hostile ones if showAll).
 function F.IsEngaged(unit, strict)
@@ -432,16 +509,23 @@ function F.CharKey()
 	return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 end
 
--- Switch this character between the shared profile and its own one (a copy of the shared one). Needs a reload.
-function F.SetOwnProfile(own)
-	local char = F.char
-	if (char.own and true or false) == own then return end
-	char.own = own or nil
-	local key = F.CharKey()
-	if own and type(F.root.profiles[key]) ~= "table" then
-		F.root.profiles[key] = CopyTable(F.root.profiles[F.SHARED])
+-- Make another profile the live settings at once (no reload): the modules read F.db when they draw.
+function F.ActivateProfile(name)
+	local db = F.root.profiles[name]
+	Merge(db, defaults)
+	db.frameStyle = nil
+	F.db = db
+	if F.unlocked then F:SetLocked(true) end
+	for _, mname in ipairs(F.order) do
+		local m = F.modules[mname]
+		if m.SetEnabled then
+			local ok, err = pcall(m.SetEnabled, m, F:IsEnabled(mname))
+			if not ok then geterrorhandler()(err) end
+		end
 	end
-	StaticPopup_Show("FRAY_RELOAD")
+	if F.modules.enemy and F.modules.enemy.ApplyLayout then F.modules.enemy:ApplyLayout() end
+	F.ApplyScale()
+	if F.modules.options and F.modules.options.Refresh then F.modules.options:Refresh() end
 end
 
 -- Shapeshift forms that mean tanking (classic-style specs): bear, dire bear, defensive stance.
@@ -594,6 +678,64 @@ function F:UpdateGrid()
 	gridFrame:Show()
 end
 
+-- Small window while the frames are unlocked (like Mundi's layout editor): grid, test fight, reset and
+-- the button that locks the frames again, so nobody has to type /fray lock.
+local function EditDialog()
+	if F.editDialog then return F.editDialog end
+	local f = F.Kit.Window("EditMode", L.EDIT_TITLE, 350, 236)
+	f:ClearAllPoints()
+	f:SetPoint("TOP", UIParent, "TOP", 0, -120)
+	-- in front of everything: the grid (FULLSCREEN) and the blue boxes (FULLSCREEN_DIALOG)
+	f:SetFrameStrata("FULLSCREEN_DIALOG")
+	f:SetFrameLevel(500)
+	local area = f.Inset
+	local text = area:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	text:SetPoint("TOPLEFT", 12, -10)
+	text:SetPoint("TOPRIGHT", -12, -10)
+	text:SetJustifyH("LEFT")
+	text:SetText(L.EDIT_TEXT)
+
+	local grid = CreateFrame("CheckButton", nil, area, "UICheckButtonTemplate")
+	grid:SetSize(26, 26)
+	grid:SetPoint("TOPLEFT", text, "BOTTOMLEFT", -4, -8)
+	local gridLabel = grid.Text or grid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	gridLabel:ClearAllPoints()
+	gridLabel:SetPoint("LEFT", grid, "RIGHT", 2, 0)
+	gridLabel:SetText(L.EDIT_GRID)
+	grid:SetScript("OnClick", function(self)
+		F.db.grid.enabled = self:GetChecked() and true or false
+		F:UpdateGrid()
+	end)
+	f.grid = grid
+
+	local test = F.Kit.Button(area, L.EDIT_TEST, 140)
+	test:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 4, -6)
+	test:SetScript("OnClick", function() F.StartTest(nil, true) end)
+	local reset = F.Kit.Button(area, L.EDIT_RESET, 170)
+	reset:SetPoint("LEFT", test, "RIGHT", 6, 0)
+	reset:SetScript("OnClick", function()
+		F:ResetPositions()
+		F:SetLocked(false)
+	end)
+
+	local done = F.Kit.Button(f, L.EDIT_DONE, 140)
+	done:SetPoint("BOTTOMRIGHT", -6, 4)
+	done:SetScript("OnClick", function() F:SetLocked(true) end)
+	local options = F.Kit.Button(f, L.EDIT_OPTIONS, 110)
+	options:SetPoint("RIGHT", done, "LEFT", -4, 0)
+	options:SetScript("OnClick", function()
+		F:SetLocked(true)
+		F.OpenOptions()
+	end)
+	if ButtonFrameTemplate_ShowButtonBar then ButtonFrameTemplate_ShowButtonBar(f) end
+	-- closing the window (X or Esc) locks the frames too
+	f:HookScript("OnHide", function()
+		if F.unlocked and not F.locking then F:SetLocked(true) end
+	end)
+	F.editDialog = f
+	return f
+end
+
 function F:SetLocked(locked)
 	if not locked and InCombatLockdown() then
 		F.Print(L.NOT_IN_COMBAT)
@@ -617,9 +759,14 @@ function F:SetLocked(locked)
 		end
 	end
 	F:UpdateGrid()
+	local dialog = EditDialog()
 	if F.unlocked then
-		F.Print(F.db.grid.enabled and L.UNLOCKED_GRID or L.UNLOCKED)
+		dialog.grid:SetChecked(F.db.grid.enabled and true or false)
+		dialog:Show()
 	else
+		F.locking = true
+		dialog:Hide()
+		F.locking = nil
 		F.Print(L.LOCKED)
 	end
 end
@@ -638,6 +785,11 @@ F:On("PLAYER_REGEN_DISABLED", function()
 		end
 		F.unlocked = false
 		F:UpdateGrid()
+		if F.editDialog then
+			F.locking = true
+			F.editDialog:Hide()
+			F.locking = nil
+		end
 		F.Print(L.COMBAT_LOCKED)
 	end
 end)
@@ -650,6 +802,7 @@ boot:RegisterEvent("ADDON_LOADED")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(_, event, arg1)
 	if event == "ADDON_LOADED" and arg1 == ADDON then
+		local fresh = FRAYDB == nil
 		FRAYDB = FRAYDB or {}
 		local root = FRAYDB
 		-- 1.3.0: settings live in profiles. Everything saved so far becomes the shared profile.
@@ -661,7 +814,7 @@ boot:SetScript("OnEvent", function(_, event, arg1)
 		root.chars = root.chars or {}
 		local shared = root.profiles[F.SHARED] or {}
 		root.profiles[F.SHARED] = shared
-		-- Per character: the role and whether the character has its own profile.
+		-- Per character: the role and the profile it uses.
 		local key = F.CharKey()
 		local char = root.chars[key] or {}
 		root.chars[key] = char
@@ -670,8 +823,9 @@ boot:SetScript("OnEvent", function(_, event, arg1)
 			char.role = shared.tank and "TANK" or "AUTO"
 			shared.tank = nil
 		end
-		local name = char.own and key or F.SHARED
-		if type(root.profiles[name]) ~= "table" then root.profiles[name] = CopyTable(shared) end
+		-- 1.4.0: profiles have names; "own settings for this character" becomes a profile named after it.
+		if char.own and type(root.profiles[key]) ~= "table" then root.profiles[key] = CopyTable(shared) end
+		local name = F.Kit.ProfileFor(root, char, key, F.SHARED)
 		local db = root.profiles[name]
 		Merge(db, defaults)
 		-- one-time: the new default sort order is pull order
@@ -679,6 +833,13 @@ boot:SetScript("OnEvent", function(_, event, arg1)
 		-- 1.2.0: Blizzard art only, the frame colour option is gone.
 		db.frameStyle = nil
 		F.root, F.char, F.db = root, char, db
+		F.Kit.Setup({
+			title = L.TITLE, icon = F.ICON, root = root, char = char, charKey = key, shared = F.SHARED,
+			version = F.version, fresh = fresh, news = L.NEWS, welcome = F.WelcomePages,
+			activate = F.ActivateProfile,
+			-- left of the middle, so the test enemies and cast bars of the preview stay visible
+			welcomePoint = { "RIGHT", UIParent, "CENTER", -180, 0 },
+		})
 	elseif event == "PLAYER_LOGIN" then
 		for _, name in ipairs(F.order) do
 			local m = F.modules[name]
@@ -689,21 +850,112 @@ boot:SetScript("OnEvent", function(_, event, arg1)
 			if not ok then geterrorhandler()(err) end
 		end
 		F.ready = true
+		F.Kit.Start()
 	end
 end)
 
 
 ------------------------------------------------------------------------
--- Test mode: placeholder enemy list and a test alert
+-- Test mode: a short fight with placeholder enemies that shows everything Fray does. The enemy list,
+-- the cast bars and the alerts follow the same timeline (F.DemoTime), which repeats every DEMO_LOOP
+-- seconds: health drops, an enemy dies and the rows below move up, a new one joins, threat changes,
+-- the target casts (finished and interrupted) and the focus channels.
 ------------------------------------------------------------------------
-function F.StartTest()
-	local alerts = F.modules.alerts
-	if alerts and alerts.Alert and F:IsEnabled("alerts") then
-		alerts:Alert(L.ALERT_AGGRO, "%s", "red", "soundGain", L.TEST_ENEMY)
+F.DEMO_LOOP = 30
+local DEMO_ALERTS = {
+	{ 0.3, function(a) a:Alert(L.ALERT_AGGRO, "%s", "red", "soundGain", L.DEMO_BOAR) end },
+	{ 12, function(a) a:Alert(L.ALERT_LOST, "%s  >  %s", "orange", "soundLoss", L.DEMO_DOG, L.DEMO_HEALER) end },
+	{ 20, function(a) a:Alert(L.ALERT_HIGH, "%s  (%d%%)", "orange", "soundThreat", L.DEMO_WOLF, 92) end },
+}
+
+-- seconds into the test fight, nil when no test is running
+function F.DemoTime()
+	if F.demoUntil and GetTime() < F.demoUntil then
+		return (GetTime() - F.demoStart) % F.DEMO_LOOP
 	end
+end
+
+local function WakeList()
 	local enemy = F.modules.enemy
-	if enemy and enemy.StartDemo and F:IsEnabled("enemy") then enemy:StartDemo(20) end
-	F.Print(L.TEST_STARTED)
+	if enemy then enemy.wake = true end
+end
+
+-- While the test fight runs, a small name above each part says what it is (enemy list, target cast
+-- bar ...). Only parts that are showing get one.
+local labels = {}
+local labelDriver
+local function UpdateLabels()
+	local on = F.DemoTime() ~= nil and not F.unlocked
+	for _, m in ipairs(F.movables) do
+		local fs = labels[m.key]
+		if on and not fs then
+			fs = UIParent:CreateFontString(nil, "OVERLAY")
+			fs:SetFont(F.FONT, 10, "OUTLINE")
+			fs:SetTextColor(1, 0.82, 0)
+			fs:SetText(m.label)
+			labels[m.key] = fs
+		end
+		if fs then
+			local show = on and m.frame:IsVisible() and m.frame:GetAlpha() > 0.05
+			if show then
+				fs:ClearAllPoints()
+				-- the enemy list has its heading above it
+				fs:SetPoint("BOTTOMLEFT", m.frame, "TOPLEFT", 2, m.key == "enemy" and 22 or 2)
+			end
+			fs:SetShown(show and true or false)
+		end
+	end
+	if not on and labelDriver then labelDriver:Hide() end
+end
+
+local function ShowLabels()
+	if not labelDriver then
+		labelDriver = CreateFrame("Frame")
+		local t = 0
+		labelDriver:SetScript("OnUpdate", function(_, dt)
+			t = t + dt
+			if t < 0.1 then return end
+			t = 0
+			UpdateLabels()
+		end)
+	end
+	labelDriver:Show()
+end
+
+-- secs: how long (default one round); quiet: no chat line and no alerts (preview of the welcome window)
+function F.StartTest(secs, quiet)
+	F.demoStart = GetTime()
+	F.demoUntil = GetTime() + (secs or F.DEMO_LOOP)
+	WakeList()
+	ShowLabels()
+	if F.demoTicker then F.demoTicker:Cancel() end
+	F.demoTicker = nil
+	local alerts = F.modules.alerts
+	if not quiet and alerts and alerts.Alert and F:IsEnabled("alerts") then
+		local last = -1
+		F.demoTicker = C_Timer.NewTicker(0.1, function(ticker)
+			local t = F.DemoTime()
+			if not t then
+				ticker:Cancel()
+				F.demoTicker = nil
+				return
+			end
+			if t < last then last = -1 end   -- next round
+			for _, e in ipairs(DEMO_ALERTS) do
+				if last < e[1] and t >= e[1] then e[2](alerts) end
+			end
+			last = t
+		end)
+	end
+	if not quiet then F.Print(L.TEST_STARTED:format(F.DEMO_LOOP)) end
+end
+
+function F.StopTest()
+	F.demoUntil = nil
+	UpdateLabels()
+	if F.demoTicker then F.demoTicker:Cancel() end
+	F.demoTicker = nil
+	WakeList()
 end
 
 function F.OpenOptions()
@@ -719,6 +971,8 @@ local COMMANDS = {
 	{ "unlock | lock", L.CMD_UNLOCK },
 	{ "test", L.CMD_TEST },
 	{ "plates", L.CMD_PLATES },
+	{ "profiles", L.CMD_PROFILES },
+	{ "setup", L.CMD_SETUP },
 	{ "reset", L.CMD_RESET },
 }
 
@@ -747,6 +1001,12 @@ SlashCmdList.FRAY = function(msg)
 		SetCVar("nameplateShowEnemies", 1)
 		pcall(SetCVar, "nameplateMaxDistance", 60)   -- enemies stay listed until they are this far away
 		F.Print(L.PLATES_ON)
+	elseif cmd == "profiles" or cmd == "profile" then
+		F.Kit.ShowManager()
+	elseif cmd == "setup" or cmd == "welcome" then
+		F.Kit.ShowWelcome()
+	elseif cmd == "news" then
+		F.Kit.ShowNews()
 	elseif cmd == "reset" then
 		StaticPopup_Show("FRAY_RESET_ALL")
 	else
