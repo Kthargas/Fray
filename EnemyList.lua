@@ -588,49 +588,70 @@ local function FillRow(row, e)
 	UpdateAuras(row, unit)
 end
 
--- Test mode (/fray test): placeholder enemies instead of real units.
--- Portraits: creature icons of the game, round like a real portrait.
-local DEMO_ENEMIES = {
-	{ name = L.DEMO_BOAR, status = "red", frac = 0.79, mark = 8, selected = true, elite = true,
+-- Test mode (/fray test): placeholder enemies instead of real units, following the timeline of the test
+-- fight (F.DemoTime). Portraits: creature icons of the game, round like a real portrait.
+local DEMO = {
+	boar = { key = "demo-boar", name = L.DEMO_BOAR, status = "red", mark = 8, selected = true, elite = true,
 		debuff = "Interface\\Icons\\Spell_Shadow_ShadowWordPain", portrait = "Interface\\Icons\\Ability_Hunter_Pet_Boar" },
-	{ name = L.DEMO_DOG, status = "orange", frac = 0.46, cast = L.DEMO_CAST, castLen = 3,
+	dog = { key = "demo-dog", name = L.DEMO_DOG, status = "orange", frac = 0.46, cast = L.DEMO_CAST, castLen = 3,
 		portrait = "Interface\\Icons\\Ability_Hunter_Pet_Hyena" },
-	{ name = L.DEMO_SERVANT, status = "orange", frac = 0.91, mark = 1, power = 0.65,
+	servant = { key = "demo-servant", name = L.DEMO_SERVANT, status = "orange", mark = 1, power = 0.65,
 		portrait = "Interface\\Icons\\Spell_Shadow_RaiseDead" },
-	{ name = L.DEMO_WOLF, status = "green", frac = 1.0, portrait = "Interface\\Icons\\Ability_Hunter_Pet_Wolf" },
+	wolf = { key = "demo-wolf", name = L.DEMO_WOLF, portrait = "Interface\\Icons\\Ability_Hunter_Pet_Wolf" },
+	spider = { key = "demo-spider", name = L.DEMO_SPIDER, status = "green",
+		portrait = "Interface\\Icons\\Ability_Hunter_Pet_Spider" },
 }
 
-local function DemoActive()
-	return M.demoUntil and GetTime() < M.demoUntil
-end
-
-function M:StartDemo(secs)
-	M.demoUntil = GetTime() + (secs or 20)
+-- What the list shows t seconds into the test fight
+local function DemoList(t)
+	local D = DEMO
+	D.boar.frac = math.max(0.2, 0.79 - t * 0.02)
+	-- the servant takes damage, dies after 6 seconds and is gone 1.5 seconds later: the rows below move up
+	D.servant.frac = t < 2 and 0.91 or math.max(0, 0.91 - (t - 2) * 0.23)
+	D.servant.dead = t >= 6
+	-- a new enemy joins after 11 seconds (fades in) and loses health
+	D.spider.frac = math.max(0.35, 1 - math.max(0, t - 13) * 0.04)
+	-- after 16 seconds the wolf has high threat on you: it turns red and moves up past the hound
+	local wolfUp = t >= 16
+	D.wolf.status = wolfUp and "red" or "green"
+	D.wolf.frac = wolfUp and math.max(0.5, 1 - (t - 16) * 0.05) or 1
+	local list = { D.boar }
+	if wolfUp then list[#list + 1] = D.wolf end
+	list[#list + 1] = D.dog
+	if t < 7.5 then list[#list + 1] = D.servant end
+	if not wolfUp then list[#list + 1] = D.wolf end
+	if t >= 11 then list[#list + 1] = D.spider end
+	return list
 end
 
 local function FillDemo(row, d)
 	row.unit = nil
-	SetRowAlpha(row, 1)
+	SetRowAlpha(row, d.dead and 0.55 or 1)
 	row.name:SetText(d.name)
-	row.name:SetTextColor(1, 0.82, 0)
+	if d.dead then row.name:SetTextColor(0.6, 0.6, 0.6) else row.name:SetTextColor(1, 0.82, 0) end
 	row.hp:SetMinMaxValues(0, 1)
-	row.hp:SetValue(d.frac)
+	if row.sameEnemy and F.db.enemy.animate ~= false and Enum and Enum.StatusBarInterpolation then
+		row.hp:SetValue(d.frac, Enum.StatusBarInterpolation.ExponentialEaseOut)
+	else
+		row.hp:SetValue(d.frac)
+	end
 	ClearPortrait(row)
 	if d.portrait then
 		row.portrait:SetTexture(d.portrait)
 		row.portrait:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		row.portrait:SetDesaturated(d.dead and true or false)
 	end
 	if d.elite then SetDragon(row, "gold") end
-	if d.power then
+	if d.power and not d.dead then
 		row.power:SetMinMaxValues(0, 1)
 		row.power:SetValue(d.power)
 		row.power:Show()
 	else
 		row.power:Hide()
 	end
-	SetStatus(row, d.status)
+	SetStatus(row, d.status, d.dead)
 	SetMark(row, d.mark)
-	if d.cast then
+	if d.cast and not d.dead then
 		row.cast:SetMinMaxValues(0, d.castLen)
 		row.cast:SetValue(GetTime() % d.castLen)
 		row.cast:Show()
@@ -638,11 +659,16 @@ local function FillDemo(row, d)
 	else
 		row.cast:Hide()
 	end
-	row.info:SetText(string.format("%d%%", math.floor(d.frac * 100 + 0.5)))
-	row.info:SetTextColor(0.9, 0.9, 0.9)
+	if d.dead then
+		row.info:SetText(L.DEAD)
+		row.info:SetTextColor(0.7, 0.7, 0.7)
+	else
+		row.info:SetText(string.format("%d%%", math.floor(d.frac * 100 + 0.5)))
+		row.info:SetTextColor(0.9, 0.9, 0.9)
+	end
 	SetSelected(row, d.selected)
 	HideAuras(row)
-	if d.debuff and F.db.enemy.showDebuffs ~= false then
+	if d.debuff and not d.dead and F.db.enemy.showDebuffs ~= false then
 		local a = row.auras[1]
 		a.icon:SetTexture(d.debuff)
 		a.count:SetText("")
@@ -863,19 +889,36 @@ local function ApplyRowOptions(row)
 end
 
 function M:Update()
-	if DemoActive() then
-		M:SetCount(#DEMO_ENEMIES)
+	local t = F.DemoTime()
+	if t then
+		local list = DemoList(t)
+		M:SetCount(#list)
+		local maxRows = math.min(MAX_ROWS, F.db.enemy.maxRows or 12)
+		local slots = {}
 		for i = 1, MAX_ROWS do
-			local row, d = rows[i], DEMO_ENEMIES[i]
-			if d then
+			local row, d = rows[i], list[i]
+			if d and i <= maxRows then
+				slots[d.key] = i
+				row.sameEnemy = row.key == d.key and row:IsShown()
+				Track(row, d.key, i)
 				FillDemo(row, d)
 				ApplyRowOptions(row)
 				row:Show()
 			else
+				row.key = nil
 				row:Hide()
 			end
 		end
+		lastSlot = slots
+		M.demoShown = true
 		return
+	elseif M.demoShown then
+		M.demoShown = nil
+		lastSlot = {}
+		for i = 1, MAX_ROWS do
+			rows[i].key = nil
+			rows[i].portrait:SetDesaturated(false)
+		end
 	end
 
 	local list, seen = {}, {}

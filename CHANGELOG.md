@@ -9,7 +9,8 @@
 - **Animations**: an enemy glides to its new place when the list re-sorts, new enemies fade in, health bars move smoothly. Can be switched off.
 - **Dungeons and raids**: an info icon next to the heading explains what the game hides there.
 - **Less work out of combat**: the enemy list checks twice a second and the alerts once a second while you and your group are out of combat; new nameplates, a new target or combat wake the list at once. The nameplate warning is driven by events instead of a timer.
-- Test mode shows creature portraits instead of question marks; the spell name of the cast strip fits into the strip.
+- **Test mode is a short fight** (30 seconds, `/fray test`): health drops, an enemy dies and the rows below move up, a new enemy fades in, threat changes, the target cast bar casts Shadow Bolt (finished and interrupted), the focus cast bar channels, and aggro gained, aggro lost and high threat alerts appear. Creature portraits instead of question marks; the spell name of the cast strip fits into the strip.
+- **Live preview in the welcome window**: while you choose standard, compact or large, the test enemies and cast bars are on screen and change with your choice.
 - The Actions page scrolls.
 - The minimap button and the profile and welcome windows come from Kit, the groundwork Fray shares with Mundi and Sundry.
 

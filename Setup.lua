@@ -99,7 +99,11 @@ function F.WelcomePages()
 			Role("TANK", L.ROLE_TANK, ICONS.TANK, L.WELCOME_TANK_TT),
 			Role("DPS", L.ROLE_DPS, ICONS.DPS, L.WELCOME_DPS_TT),
 		} },
-		{ title = L.WELCOME_LAYOUT, text = L.WELCOME_LAYOUT_TEXT, items = looks },
+		-- while this page is open the test fight runs, so every choice shows up on the enemy list at once
+		{ title = L.WELCOME_LAYOUT, text = L.WELCOME_LAYOUT_TEXT, items = looks,
+			preview = function(on)
+				if on then F.StartTest(3600, true) else F.StopTest() end
+			end },
 		{ title = L.WELCOME_FINISH, text = L.WELCOME_FINISH_TEXT, items = {
 			{ label = L.WELCOME_PLATES, desc = L.WELCOME_PLATES_TT, icon = "Interface\\Icons\\Ability_Hunter_SniperShot",
 				get = function() return GetCVar("nameplateShowEnemies") == "1" end,

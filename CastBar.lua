@@ -131,6 +131,60 @@ local function IsGroupUnit(unit)
 	return false
 end
 
+-- Test mode: the target casts Shadow Bolt, finished and interrupted in turn; the focus channels.
+local DEMO_CASTS = {
+	Target = { period = 8, icon = "Interface\\Icons\\Spell_Shadow_ShadowBolt", casts = {
+		{ start = 0, len = 3 },                       -- finished
+		{ start = 4, len = 3, interruptAt = 2 },      -- interrupted after 2 seconds
+	} },
+	Focus = { period = 7, icon = "Interface\\Icons\\Spell_Shadow_SiphonMana", channel = true, casts = {
+		{ start = 0.5, len = 5 },
+	} },
+}
+
+local function DemoCast(f, t)
+	local co = F.db.cast
+	local demo = DEMO_CASTS[f.key]
+	if not demo then f:Hide() return end
+	local p = t % demo.period
+	f.icon:SetTexture(demo.icon)
+	f.icon:SetShown(co.showIcon ~= false)
+	f.time:SetShown(co.showTime ~= false)
+	if f.bar.ClearTimerDuration then pcall(f.bar.ClearTimerDuration, f.bar) end
+	for _, c in ipairs(demo.casts) do
+		local e = p - c.start
+		local stop = c.interruptAt or c.len
+		if e >= 0 and e < stop then
+			-- casting
+			f:SetAlpha(1)
+			SetKind(f, demo.channel and "channel" or "standard")
+			f.bar:SetMinMaxValues(0, c.len)
+			f.bar:SetValue(demo.channel and (c.len - e) or e)
+			f.spell:SetText(demo.channel and L.DEMO_CHANNEL or L.DEMO_CAST)
+			f.time:SetText(string.format("%.1f", c.len - e))
+			f:Show()
+			return
+		end
+		local after = e - stop
+		if e >= 0 and c.interruptAt and after < HOLD_INTERRUPTED + FADE then
+			SetKind(f, "interrupted")
+			f.bar:SetMinMaxValues(0, 1)
+			f.bar:SetValue(1)
+			f.spell:SetText(INTERRUPTED or L.INTERRUPTED)
+			f.time:SetText("")
+			f:SetAlpha(after < HOLD_INTERRUPTED and 1 or 1 - (after - HOLD_INTERRUPTED) / FADE)
+			f:Show()
+			return
+		elseif e >= 0 and not c.interruptAt and after < HOLD_DONE + FADE then
+			f:SetAlpha(after < HOLD_DONE and 1 or 1 - (after - HOLD_DONE) / FADE)
+			f:Show()
+			return
+		end
+	end
+	f:Hide()
+	f:SetAlpha(1)
+end
+
 local function Poll(f)
 	local unit = f.unit
 	local co = F.db.cast
@@ -148,6 +202,16 @@ local function Poll(f)
 		f.time:SetText("1.5")
 		f:Show()
 		return
+	end
+	local demoTime = F.DemoTime()
+	if demoTime then
+		f.demo = true
+		return DemoCast(f, demoTime)
+	elseif f.demo then
+		f.demo = nil
+		f.ended, f.interrupted = nil, nil
+		f:Hide()
+		f:SetAlpha(1)
 	end
 	if not F.Bool(UnitExists(unit)) or (co.onlyHostile and not F.Bool(UnitCanAttack("player", unit)))
 		or (co.hideGroup ~= false and IsGroupUnit(unit)) then

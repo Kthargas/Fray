@@ -727,6 +727,8 @@ boot:SetScript("OnEvent", function(_, event, arg1)
 			title = L.TITLE, icon = F.ICON, root = root, char = char, charKey = key, shared = F.SHARED,
 			version = F.version, fresh = fresh, news = L.NEWS, welcome = F.WelcomePages,
 			activate = F.ActivateProfile,
+			-- left of the middle, so the test enemies and cast bars of the preview stay visible
+			welcomePoint = { "RIGHT", UIParent, "CENTER", -180, 0 },
 		})
 	elseif event == "PLAYER_LOGIN" then
 		for _, name in ipairs(F.order) do
@@ -744,16 +746,62 @@ end)
 
 
 ------------------------------------------------------------------------
--- Test mode: placeholder enemy list and a test alert
+-- Test mode: a short fight with placeholder enemies that shows everything Fray does. The enemy list,
+-- the cast bars and the alerts follow the same timeline (F.DemoTime), which repeats every DEMO_LOOP
+-- seconds: health drops, an enemy dies and the rows below move up, a new one joins, threat changes,
+-- the target casts (finished and interrupted) and the focus channels.
 ------------------------------------------------------------------------
-function F.StartTest()
-	local alerts = F.modules.alerts
-	if alerts and alerts.Alert and F:IsEnabled("alerts") then
-		alerts:Alert(L.ALERT_AGGRO, "%s", "red", "soundGain", L.TEST_ENEMY)
+F.DEMO_LOOP = 30
+local DEMO_ALERTS = {
+	{ 0.3, function(a) a:Alert(L.ALERT_AGGRO, "%s", "red", "soundGain", L.DEMO_BOAR) end },
+	{ 12, function(a) a:Alert(L.ALERT_LOST, "%s  >  %s", "orange", "soundLoss", L.DEMO_DOG, L.DEMO_HEALER) end },
+	{ 20, function(a) a:Alert(L.ALERT_HIGH, "%s  (%d%%)", "orange", "soundThreat", L.DEMO_WOLF, 92) end },
+}
+
+-- seconds into the test fight, nil when no test is running
+function F.DemoTime()
+	if F.demoUntil and GetTime() < F.demoUntil then
+		return (GetTime() - F.demoStart) % F.DEMO_LOOP
 	end
+end
+
+local function WakeList()
 	local enemy = F.modules.enemy
-	if enemy and enemy.StartDemo and F:IsEnabled("enemy") then enemy:StartDemo(20) end
-	F.Print(L.TEST_STARTED)
+	if enemy then enemy.wake = true end
+end
+
+-- secs: how long (default one round); quiet: no chat line and no alerts (preview of the welcome window)
+function F.StartTest(secs, quiet)
+	F.demoStart = GetTime()
+	F.demoUntil = GetTime() + (secs or F.DEMO_LOOP)
+	WakeList()
+	if F.demoTicker then F.demoTicker:Cancel() end
+	F.demoTicker = nil
+	local alerts = F.modules.alerts
+	if not quiet and alerts and alerts.Alert and F:IsEnabled("alerts") then
+		local last = -1
+		F.demoTicker = C_Timer.NewTicker(0.1, function(ticker)
+			local t = F.DemoTime()
+			if not t then
+				ticker:Cancel()
+				F.demoTicker = nil
+				return
+			end
+			if t < last then last = -1 end   -- next round
+			for _, e in ipairs(DEMO_ALERTS) do
+				if last < e[1] and t >= e[1] then e[2](alerts) end
+			end
+			last = t
+		end)
+	end
+	if not quiet then F.Print(L.TEST_STARTED:format(F.DEMO_LOOP)) end
+end
+
+function F.StopTest()
+	F.demoUntil = nil
+	if F.demoTicker then F.demoTicker:Cancel() end
+	F.demoTicker = nil
+	WakeList()
 end
 
 function F.OpenOptions()

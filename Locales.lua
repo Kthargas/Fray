@@ -163,9 +163,9 @@ L.RESET_POS = "Positions"
 L.RESET_POS_TT = "Puts every Fray frame back to its default place."
 L.RESET_BTN = "Reset"
 L.TEST = "Test mode"
-L.TEST_TT = "Placeholder enemy list and a test alert for 20 seconds."
+L.TEST_TT = "A short test fight with placeholder enemies: health drops, an enemy dies and the list moves up, a new one joins, threat changes, the cast bars of target and focus run and the alerts appear."
 L.TEST_BTN = "Start"
-L.TEST_STARTED = "Test mode: placeholder list for 20 seconds."
+L.TEST_STARTED = "Test mode: a test fight for %d seconds."
 L.TEST_ALERT_BTN = "Test"
 L.RESET_ALL = "All settings"
 L.RESET_ALL_TT = "Deletes all Fray settings and reloads the interface."
@@ -215,7 +215,7 @@ L.WELCOME_AUTO_TT = "Tank when the group role, the specialisation, bear form or 
 L.WELCOME_TANK_TT = "Holding aggro is good, losing it raises an alert."
 L.WELCOME_DPS_TT = "Getting aggro raises an alert, losing it is good."
 L.WELCOME_LAYOUT = "How should the list look?"
-L.WELCOME_LAYOUT_TEXT = "A starting point. Every single element can be switched in the options later."
+L.WELCOME_LAYOUT_TEXT = "A starting point. The test enemies and cast bars on screen show the choice right away; every single element can be switched in the options later."
 L.WELCOME_FINISH = "Almost done"
 L.WELCOME_FINISH_TEXT = "Fray builds its list from the enemy nameplates, so they need to be on. Then place the list where you like it."
 L.WELCOME_PLATES = "Enemy nameplates on"
@@ -223,7 +223,7 @@ L.WELCOME_PLATES_TT = "Needed for the enemy list."
 L.WELCOME_MOVE = "Move the frames"
 L.WELCOME_MOVE_TT = "Closes this window and shows the frames with a grid. /fray lock when you are done."
 L.WELCOME_TEST = "Show test enemies"
-L.WELCOME_TEST_TT = "Four placeholder enemies and a test alert for 20 seconds."
+L.WELCOME_TEST_TT = "A 30 second test fight with everything Fray shows: enemy list, cast bars and alerts."
 L.WELCOME_MINIMAP = "Minimap button"
 L.WELCOME_MINIMAP_TT = "Left click: options, right click: move the frames."
 L.DEMO_BOAR = "Bristleback Boar"
@@ -231,13 +231,18 @@ L.DEMO_DOG = "Guard Hound"
 L.DEMO_SERVANT = "Plague Servant"
 L.DEMO_WOLF = "Timber Wolf"
 L.DEMO_CAST = "Shadow Bolt"
+L.DEMO_CHANNEL = "Drain Life"
+L.DEMO_SPIDER = "Cave Spider"
+L.DEMO_HEALER = "Healer"
+L.DEAD = "Dead"
 L.NEWS = {
 	"Named profiles: switch at once without a reload, copy, delete, export and import them (Actions > Profiles).",
 	"Presets for tank, healer, damage and compact, large or standard frames (Actions > Presets).",
 	"Animations: enemies glide to their new place, new ones fade in, health bars move smoothly.",
 	"An info icon in dungeons and raids explains what the game hides there.",
 	"Uses far less time out of combat: the list and the alerts only check twice a second when nothing is going on.",
-	"Test mode with real creature portraits.",
+	"Test mode is a short fight: an enemy dies and the list moves up, cast bars of target and focus, all alerts.",
+	"The welcome window shows the test enemies while you choose the look of the list.",
 }
 
 if GetLocale() == "deDE" then
@@ -389,9 +394,9 @@ if GetLocale() == "deDE" then
 	L.RESET_POS_TT = "Setzt alle Fray-Rahmen an ihren Standardplatz zurück."
 	L.RESET_BTN = "Zurücksetzen"
 	L.TEST = "Testmodus"
-	L.TEST_TT = "Platzhalter-Gegnerliste und eine Testwarnung für 20 Sekunden."
+	L.TEST_TT = "Ein kurzer Testkampf mit Platzhalter-Gegnern: Gesundheit sinkt, ein Gegner stirbt und die Liste rückt nach, ein neuer kommt dazu, die Bedrohung ändert sich, die Zauberleisten von Ziel und Fokus laufen und die Warnungen erscheinen."
 	L.TEST_BTN = "Starten"
-	L.TEST_STARTED = "Testmodus: Platzhalter-Liste für 20 Sekunden."
+	L.TEST_STARTED = "Testmodus: ein Testkampf für %d Sekunden."
 	L.TEST_ALERT_BTN = "Testen"
 	L.RESET_ALL = "Alle Einstellungen"
 	L.RESET_ALL_TT = "Löscht alle Fray-Einstellungen und lädt die Oberfläche neu."
@@ -438,7 +443,7 @@ if GetLocale() == "deDE" then
 	L.WELCOME_TANK_TT = "Aggro halten ist gut, sie zu verlieren löst eine Warnung aus."
 	L.WELCOME_DPS_TT = "Aggro zu bekommen löst eine Warnung aus, sie zu verlieren ist gut."
 	L.WELCOME_LAYOUT = "Wie soll die Liste aussehen?"
-	L.WELCOME_LAYOUT_TEXT = "Ein Ausgangspunkt. Jedes einzelne Element lässt sich später in den Optionen schalten."
+	L.WELCOME_LAYOUT_TEXT = "Ein Ausgangspunkt. Die Testgegner und Zauberleisten auf dem Bildschirm zeigen die Wahl sofort; jedes einzelne Element lässt sich später in den Optionen schalten."
 	L.WELCOME_FINISH = "Fast fertig"
 	L.WELCOME_FINISH_TEXT = "Fray baut die Liste aus den Feind-Namensplaketten, deshalb müssen sie an sein. Danach setzt du die Liste dorthin, wo sie dir gefällt."
 	L.WELCOME_PLATES = "Feind-Namensplaketten an"
@@ -446,7 +451,7 @@ if GetLocale() == "deDE" then
 	L.WELCOME_MOVE = "Rahmen verschieben"
 	L.WELCOME_MOVE_TT = "Schließt dieses Fenster und zeigt die Rahmen mit Raster. Danach /fray lock."
 	L.WELCOME_TEST = "Testgegner zeigen"
-	L.WELCOME_TEST_TT = "Vier Platzhalter-Gegner und eine Testwarnung für 20 Sekunden."
+	L.WELCOME_TEST_TT = "Ein 30-Sekunden-Testkampf mit allem, was Fray zeigt: Gegnerliste, Zauberleisten und Warnungen."
 	L.WELCOME_MINIMAP = "Minimap-Button"
 	L.WELCOME_MINIMAP_TT = "Linksklick: Optionen, Rechtsklick: Rahmen verschieben."
 	L.DEMO_BOAR = "Borstenrücken-Eber"
@@ -454,12 +459,17 @@ if GetLocale() == "deDE" then
 	L.DEMO_SERVANT = "Seuchendiener"
 	L.DEMO_WOLF = "Waldwolf"
 	L.DEMO_CAST = "Schattenblitz"
+	L.DEMO_CHANNEL = "Blutsauger"
+	L.DEMO_SPIDER = "Höhlenspinne"
+	L.DEMO_HEALER = "Heiler"
+	L.DEAD = "Tot"
 	L.NEWS = {
 		"Profile mit Namen: sofort wechseln ohne Neuladen, kopieren, löschen, exportieren und importieren (Aktionen > Profile).",
 		"Vorlagen für Tank, Heiler, Schaden sowie kompakte, große oder Standard-Rahmen (Aktionen > Vorlagen).",
 		"Animationen: Gegner gleiten an ihren neuen Platz, neue blenden ein, Gesundheitsbalken laufen weich.",
 		"Ein Info-Symbol in Dungeons und Schlachtzügen erklärt, was das Spiel dort verbirgt.",
 		"Braucht außerhalb des Kampfes viel weniger Zeit: Liste und Warnungen prüfen nur zweimal pro Sekunde, wenn nichts los ist.",
-		"Testmodus mit echten Kreaturen-Porträts.",
+		"Der Testmodus ist ein kurzer Kampf: ein Gegner stirbt und die Liste rückt nach, Zauberleisten von Ziel und Fokus, alle Warnungen.",
+		"Das Willkommensfenster zeigt die Testgegner, während du das Aussehen der Liste wählst.",
 	}
 end
