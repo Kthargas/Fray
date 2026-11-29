@@ -732,7 +732,7 @@ local function CreateItemRow(parent)
 end
 
 function Kit.CreateWelcome()
-	local f = Kit.Window("KitWelcome", KL.WELCOME_TITLE:format(Kit.cfg.title), 500, 470)
+	local f = Kit.Window("KitWelcome", KL.WELCOME_TITLE:format(Kit.cfg.title), 500, 420)
 	local area = f.Inset
 	f.title = area:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 	f.title:SetPoint("TOPLEFT", 14, -14)
@@ -825,6 +825,9 @@ function Kit.UpdateWelcome()
 			row:Hide()
 		end
 	end
+	-- the window grows with the page (long lists, long texts)
+	local need = 120 + (f.text:GetStringHeight() or 0) + #items * (h + 2)
+	f:SetHeight(math.max(420, need))
 	f.step:SetText(KL.STEP:format(f.page, #f.pages))
 	f.back:SetEnabled(f.page > 1)
 	f.next:SetText(f.page < #f.pages and KL.NEXT or KL.DONE)
