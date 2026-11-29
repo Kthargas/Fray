@@ -167,6 +167,10 @@ function O:BuildCast(category, layout)
 	Header(layout, L.SECTION_DISPLAY)
 	Dep(self:Checkbox(category, "cast", "showIcon", L.SHOW_ICON, nil, true))
 	Dep(self:Checkbox(category, "cast", "showTime", L.SHOW_TIME, nil, true))
+
+	Header(layout, L.SECTION_KICK)
+	Dep(self:Checkbox(category, "cast", "kickGlow", L.KICK_GLOW, L.KICK_GLOW_TT, true))
+	Dep(self:Checkbox(category, "cast", "kick", L.KICK_ICON, L.KICK_ICON_TT, true))
 end
 
 function O:BuildAlerts(category, layout)
@@ -190,6 +194,7 @@ function O:BuildAlerts(category, layout)
 	local high = Dep(self:Checkbox(category, "alerts", "threatHigh", L.THREAT_HIGH, L.THREAT_HIGH_TT, true))
 	Dep(self:Slider(category, "alerts", "threatPct", L.THREAT_PCT, nil, 90, 60, 100, 5, Pct), high,
 		function() return F.db.alerts.threatHigh end)
+	Dep(self:Checkbox(category, "alerts", "summary", L.SUMMARY_OPT, L.SUMMARY_OPT_TT, false))
 	local low = Dep(self:Checkbox(category, "alerts", "lowHealth", L.LOW_HEALTH, L.LOW_HEALTH_TT, true))
 	Dep(self:Slider(category, "alerts", "lowHealthPct", L.LOW_HEALTH_PCT, nil, 25, 10, 60, 5, Pct), low,
 		function() return F.db.alerts.lowHealth end)

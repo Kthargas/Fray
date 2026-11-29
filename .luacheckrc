@@ -114,4 +114,10 @@ read_globals = {
 	"tinsert",
 	"IsInInstance",
 	"GetNumGroupMembers",
+	"C_Spell",
+	"GetSpellCooldown",
+	"GetSpellTexture",
+	"IsPlayerSpell",
+	"IsSpellKnown",
+	"UnitClass",
 }

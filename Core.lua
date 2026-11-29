@@ -106,10 +106,11 @@ local defaults = {
 	enemy = { showAll = false, perCol = 6, threatOrange = 50, maxRows = 12, sort = "pull",
 		plateWarn = true, showPercent = true, showPower = true, showMarker = true, showElite = true, showShield = true,
 		tooltip = true, showDebuffs = true, showHeader = true },
-	cast = { onlyHostile = false, hideGroup = true, target = true, focus = true, showIcon = true, showTime = true },
+	cast = { onlyHostile = false, hideGroup = true, target = true, focus = true, showIcon = true, showTime = true,
+		kick = true, kickGlow = true },
 	alerts = { sound = true, lowHealth = true, lowHealthPct = 25, gain = true, gainTank = false, loss = true,
 		tankWarn = true, threatHigh = true, threatPct = 90, onlyInGroup = true, onlyInCombat = true, pause = 8,
-		hold = 2.6, textSize = 24, showName = true,
+		hold = 2.6, textSize = 24, showName = true, summary = false,
 		soundGain = "raid", soundLoss = "alarm", soundThreat = "boss", soundLow = "alarm" },
 }
 
@@ -359,6 +360,11 @@ if F.HasCombatLog then
 		if not sGUID or not dGUID or not sub then return end
 		if sub == "UNIT_DIED" or sub == "PARTY_KILL" or sub == "UNIT_DESTROYED" then
 			F.recent[dGUID] = nil
+			local fight = F.fight
+			if sub == "UNIT_DIED" and fight and fight.seen[dGUID] and not fight.dead[dGUID] then
+				fight.dead[dGUID] = true
+				fight.killed = fight.killed + 1
+			end
 			return
 		end
 		if sub:find("^ENVIRONMENTAL") then return end
@@ -374,6 +380,42 @@ end
 -- guid -> true once the enemy was seen fighting us/our group; stays while it is in combat
 F.tagged = {}
 F:On("PLAYER_REGEN_ENABLED", function() wipe(F.tagged) end)
+
+-- Fight summary (optional): one chat line after combat with its length, the enemies on the list, how
+-- many of them died (where the client has a combat log) and how often you lost or gained aggro.
+function F.NoteEnemy(guid)
+	local fight = F.fight
+	if not fight or guid == nil or not F.Readable(guid) or fight.seen[guid] then return end
+	fight.seen[guid] = true
+	fight.count = fight.count + 1
+end
+
+function F.NoteAlert(title)
+	local fight = F.fight
+	if not fight then return end
+	if title == L.ALERT_LOST then fight.lost = fight.lost + 1 end
+	if title == L.ALERT_AGGRO then fight.gained = fight.gained + 1 end
+end
+
+F:On("PLAYER_REGEN_DISABLED", function()
+	F.fight = { start = GetTime(), seen = {}, dead = {}, count = 0, killed = 0, lost = 0, gained = 0 }
+end)
+F:On("PLAYER_REGEN_ENABLED", function()
+	local fight = F.fight
+	F.fight = nil
+	if not (fight and F.db and F.db.alerts.summary) then return end
+	local secs = GetTime() - fight.start
+	if secs < 5 or fight.count == 0 then return end
+	local parts = { L.SUMMARY_TIME:format(math.floor(secs / 60), math.floor(secs % 60)) }
+	if F.HasCombatLog then
+		parts[#parts + 1] = L.SUMMARY_ENEMIES_KILLED:format(fight.count, fight.killed)
+	else
+		parts[#parts + 1] = L.SUMMARY_ENEMIES:format(fight.count)
+	end
+	if fight.gained > 0 then parts[#parts + 1] = L.SUMMARY_GAINED:format(fight.gained) end
+	if fight.lost > 0 then parts[#parts + 1] = L.SUMMARY_LOST:format(fight.lost) end
+	F.Print(L.SUMMARY .. " " .. table.concat(parts, ", "))
+end)
 
 -- An enemy fighting us or our group (or all hostile ones if showAll).
 function F.IsEngaged(unit, strict)

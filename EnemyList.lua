@@ -927,6 +927,9 @@ function M:Update()
 	-- out-of-sight enemies stay listed, unless the same enemy is visible again (other nameplate / target)
 	CachedEntries(list, seen, present)
 	SortEntries(list)
+	if F.fight then
+		for _, e in ipairs(list) do F.NoteEnemy(e.guid) end
+	end
 
 	local maxRows = math.min(MAX_ROWS, F.db.enemy.maxRows or 12)
 	M:SetCount(#list)

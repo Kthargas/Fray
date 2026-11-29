@@ -96,6 +96,19 @@ L.HIDE_GROUP = "Hide casts of your group"
 L.HIDE_GROUP_TT = "No cast bar when your target or focus is you, a party or raid member, or one of their pets."
 L.SHOW_ICON = "Spell icon"
 L.SHOW_TIME = "Remaining time"
+L.SECTION_KICK = "Interrupt"
+L.KICK_GLOW = "Mark interruptible casts"
+L.KICK_GLOW_TT = "A gold frame around the cast bar while the cast can be interrupted. Works in dungeons and raids too, where the game hides this from addons."
+L.KICK_ICON = "Show your interrupt"
+L.KICK_ICON_TT = "The icon of your class's interrupt next to the cast bar, with its cooldown. Only for classes that have one."
+L.SUMMARY_OPT = "Fight summary in chat"
+L.SUMMARY_OPT_TT = "After each fight one line in chat: how long it took, how many enemies were on the list (and how many died), how often you gained and lost aggro."
+L.SUMMARY = "Fight over:"
+L.SUMMARY_TIME = "%d:%02d"
+L.SUMMARY_ENEMIES = "%d enemies"
+L.SUMMARY_ENEMIES_KILLED = "%d enemies (%d died)"
+L.SUMMARY_GAINED = "aggro %dx gained"
+L.SUMMARY_LOST = "aggro %dx lost"
 L.SPELL_PLACEHOLDER = "Spell"
 
 -- Alerts
@@ -241,6 +254,7 @@ L.NEWS = {
 	"Animations: enemies glide to their new place, new ones fade in, health bars move smoothly.",
 	"An info icon in dungeons and raids explains what the game hides there.",
 	"Uses far less time out of combat: the list and the alerts only check twice a second when nothing is going on.",
+	"Interrupt help: interruptible casts get a gold frame, your interrupt shows its cooldown next to the cast bar.",
 	"Test mode is a short fight: an enemy dies and the list moves up, cast bars of target and focus, all alerts.",
 	"The welcome window shows the test enemies while you choose the look of the list.",
 }
@@ -331,6 +345,19 @@ if GetLocale() == "deDE" then
 	L.HIDE_GROUP_TT = "Keine Zauberleiste, wenn Ziel oder Fokus du selbst, ein Gruppen- oder Schlachtzugsmitglied oder eines ihrer Begleiter ist."
 	L.SHOW_ICON = "Zaubersymbol"
 	L.SHOW_TIME = "Restzeit"
+	L.SECTION_KICK = "Unterbrechen"
+	L.KICK_GLOW = "Unterbrechbare Zauber markieren"
+	L.KICK_GLOW_TT = "Ein goldener Rahmen um die Zauberleiste, solange sich der Zauber unterbrechen lässt. Funktioniert auch in Dungeons und Schlachtzügen, wo das Spiel das vor Addons verbirgt."
+	L.KICK_ICON = "Dein Unterbrecher anzeigen"
+	L.KICK_ICON_TT = "Das Symbol des Unterbrechers deiner Klasse neben der Zauberleiste, mit Abklingzeit. Nur für Klassen, die einen haben."
+	L.SUMMARY_OPT = "Kampf-Zusammenfassung im Chat"
+	L.SUMMARY_OPT_TT = "Nach jedem Kampf eine Zeile im Chat: wie lange er dauerte, wie viele Gegner auf der Liste waren (und wie viele starben), wie oft du Aggro bekommen und verloren hast."
+	L.SUMMARY = "Kampf vorbei:"
+	L.SUMMARY_TIME = "%d:%02d"
+	L.SUMMARY_ENEMIES = "%d Gegner"
+	L.SUMMARY_ENEMIES_KILLED = "%d Gegner (%d gestorben)"
+	L.SUMMARY_GAINED = "Aggro %dx bekommen"
+	L.SUMMARY_LOST = "Aggro %dx verloren"
 	L.SPELL_PLACEHOLDER = "Zauber"
 
 	L.ALERTS_ENABLE = "Warnungen anzeigen"
@@ -469,6 +496,7 @@ if GetLocale() == "deDE" then
 		"Animationen: Gegner gleiten an ihren neuen Platz, neue blenden ein, Gesundheitsbalken laufen weich.",
 		"Ein Info-Symbol in Dungeons und Schlachtzügen erklärt, was das Spiel dort verbirgt.",
 		"Braucht außerhalb des Kampfes viel weniger Zeit: Liste und Warnungen prüfen nur zweimal pro Sekunde, wenn nichts los ist.",
+		"Unterbrechen-Hilfe: unterbrechbare Zauber bekommen einen goldenen Rahmen, dein Unterbrecher zeigt seine Abklingzeit neben der Zauberleiste.",
 		"Der Testmodus ist ein kurzer Kampf: ein Gegner stirbt und die Liste rückt nach, Zauberleisten von Ziel und Fokus, alle Warnungen.",
 		"Das Willkommensfenster zeigt die Testgegner, während du das Aussehen der Liste wählst.",
 	}

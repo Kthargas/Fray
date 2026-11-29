@@ -7,6 +7,8 @@
 - **Named profiles**: choose the profile in the options, switching works at once without a reload. Create, copy, delete, export and import profiles as text (Actions > Profiles, `/fray profiles`). "Own settings for this character" becomes a profile named after the character.
 - **Presets** on the Actions page: standard, compact and large frames, and tank, healer and damage (role, sorting and alerts).
 - **Animations**: an enemy glides to its new place when the list re-sorts, new enemies fade in, health bars move smoothly. Can be switched off.
+- **Interrupt help**: a gold frame around the target and focus cast bars while the cast can be interrupted (also where the game hides that from addons), and the icon of your class's interrupt next to the bar with its cooldown. Both can be switched off.
+- **Fight summary** (optional, off by default): after each fight one line in chat with its length, the enemies, how many died and how often you gained or lost aggro.
 - **Dungeons and raids**: an info icon next to the heading explains what the game hides there.
 - **Less work out of combat**: the enemy list checks twice a second and the alerts once a second while you and your group are out of combat; new nameplates, a new target or combat wake the list at once. The nameplate warning is driven by events instead of a timer.
 - **Test mode is a short fight** (30 seconds, `/fray test`): health drops, an enemy dies and the rows below move up, a new enemy fades in, threat changes, the target cast bar casts Shadow Bolt (finished and interrupted), the focus cast bar channels, and aggro gained, aggro lost and high threat alerts appear. Creature portraits instead of question marks; the spell name of the cast strip fits into the strip.
