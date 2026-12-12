@@ -266,6 +266,7 @@ L.DEMO_SPIDER = "Cave Spider"
 L.DEMO_HEALER = "Healer"
 L.DEAD = "Dead"
 L.NEWS = {
+	"Actions page in the options: long descriptions no longer overlap the next row.",
 	"Fight summary: a Fray button at the game's damage meter shows the last fight with damage, healing, interrupts and deaths per player.",
 	"Exact threat for your target, focus and mouseover.",
 	"Tanks: your taunt with its cooldown in the heading of the enemy list.",
@@ -521,6 +522,7 @@ if GetLocale() == "deDE" then
 	L.DEMO_HEALER = "Heiler"
 	L.DEAD = "Tot"
 	L.NEWS = {
+		"Aktionen-Seite in den Optionen: lange Beschreibungen überlappen die nächste Zeile nicht mehr.",
 		"Kampf-Zusammenfassung: ein Fray-Button am Schadensmesser des Spiels zeigt den letzten Kampf mit Schaden, Heilung, Unterbrechungen und Toden je Spieler.",
 		"Genaue Bedrohung für Ziel, Fokus und Mouseover.",
 		"Tanks: dein Spott mit Abklingzeit in der Überschrift der Gegnerliste.",
