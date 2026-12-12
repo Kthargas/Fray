@@ -316,11 +316,23 @@ end
 -- numbers were readable), hidden (the client's secret "enemy is on you" answer, only when neither threat nor
 -- the enemy's target could be read - e.g. in dungeons; usable for display only).
 -- Every value is checked on its own: the client may hide the numbers but still show the threat state.
+-- The client hides the threat numbers for nameplateN tokens but gives them out for the same mob as
+-- "target", "focus" or "mouseover" (checked in game, 2026-12). Use such a token when it is the same unit.
+local DIRECT_TOKENS = { "target", "focus", "mouseover" }
+local function ThreatToken(unit)
+	if not (type(unit) == "string" and unit:match("^nameplate")) then return unit end
+	for _, token in ipairs(DIRECT_TOKENS) do
+		local ok, same = pcall(UnitIsUnit, unit, token)
+		if ok and F.Readable(same) and same then return token end
+	end
+	return unit
+end
+
 function F.GetThreat(unit)
 	local tanking, status, pct, hidden
 	local numbersHidden = false
 	if UnitDetailedThreatSituation then
-		local t, s, p = UnitDetailedThreatSituation("player", unit)
+		local t, s, p = UnitDetailedThreatSituation("player", ThreatToken(unit))
 		if F.Readable(t) then tanking = t else hidden = t end
 		if F.Readable(s) then status = s end
 		if F.Readable(p) then pct = p else numbersHidden = true end
