@@ -18,6 +18,7 @@ Core.lua
 EnemyList.lua
 CastBar.lua
 Alerts.lua
+Summary.lua
 Options.lua
 Setup.lua
 Minimap.lua

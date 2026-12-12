@@ -24,15 +24,19 @@ the game's own target frame. It re-sorts live, closes gaps when an enemy dies an
 - **Aggro shield**: Fray's shield at each portrait in the aggro colour (red and pulsing: the enemy is on you, orange: you just lost it or have high threat, green: safe).
 - Elite and rare markers, a separate cast strip below each frame, and a golden outline for your current target.
 - Shows only enemies fighting you or your group - mobs another player is fighting stay hidden.
-- Crowd control on each enemy (anyone's): the effect's icon and time left on the portrait, and an alert when it ends.
-- Your own debuffs on each enemy (up to four, with stacks and remaining time), a heading with the number of enemies and the enemy's tooltip on mouseover.
+- A heading with the number of enemies and the enemy's tooltip on mouseover.
+- Exact threat percent for your target, focus and mouseover (the game hides it for other enemies).
 - Reads every nameplate, the boss frames and the targets of your group or raid.
 - Sorting by pull order (default), threat or name, maximum rows, rows per column, and switches for every element.
 
 ### Alerts
-- Aggro gained, aggro lost, high threat and low health, each with its own on/off switch, sound and threshold.
+- Aggro gained, aggro lost and high threat, each with its own on/off switch, sound and threshold.
 - Conditions (group only, combat only), a pause per enemy, duration, font size and scale.
 - Test buttons for every alert.
+
+### Fight summary
+- A small Fray button left of the game's damage meter (or `/fray summary`) opens the last fight: length, enemies and how many died, aggro gained and lost, and the meter's damage, healing, damage taken, interrupts, dispels and deaths per player with per-second values.
+- Optional one line in chat after each fight.
 
 ### More
 - Target and focus **cast bars** built from Blizzard's casting bar (background, fill for casts, channels and uninterruptible casts, spark and frame), red "Interrupted" and a fade-out at the end; casts of your own group are hidden by default.
@@ -78,10 +82,12 @@ Everything else (tank mode, modules, grid, single options) is in the settings.
 
 - **No click-to-target.** Addon code cannot change your target, and secure frames cannot follow a list that re-sorts in
   combat, so the frames are display only.
-- **Secret values.** In combat the client hides some values (e.g. threat numbers on nameplates). Fray only uses what is
-  readable; where threat is hidden it falls back to "is this enemy targeting you". In dungeons and raids even that is
-  hidden: the aggro shield still shows red or green (the client draws it from its hidden answer), but aggro alerts,
+- **Secret values.** WoW Forever hides some combat data from addons: buffs and debuffs in combat (so no crowd control
+  or debuff icons), health as numbers, the combat log, and threat numbers for enemies other than your target, focus and
+  mouseover. Fray leaves these out instead of showing half-working features; the Actions page lists them. In dungeons
+  and raids the game may also hide whom an enemy targets: the aggro shield still shows red or green, but aggro alerts,
   the orange "aggro lost" state and sorting by threat cannot work there.
+- The damage meter's numbers are secret during a fight, so the fight summary fills in once the fight is over.
 - The Blizzard art is loaded from the game client by name. Without Blizzard's target frame art the enemy list stays off
   (and says so in chat). Fonts always come from the client.
 

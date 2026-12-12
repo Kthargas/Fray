@@ -13,10 +13,6 @@ F:RegisterModule("enemy", M)
 local PLATES = 40
 local MAX_ROWS = 18
 local COLGAP = 8
-local MAX_AURAS, AURA_SIZE, AURA_GAP = 4, 17, 2   -- your debuffs right of each frame
-local function AuraWidth()
-	return F.db.enemy.showDebuffs ~= false and (MAX_AURAS * (AURA_SIZE + AURA_GAP) + 2) or 0
-end
 local function PerCol() return F.db.enemy.perCol or 6 end   -- after that another column starts
 
 -- Geometry of Blizzard's target frame art, scaled by S
@@ -98,8 +94,6 @@ local function AddBarMask(row, bar)
 	return mask
 end
 
-local CreateAuras   -- defined with the other aura code below
-
 local function CreateRow(index)
 	local row = CreateFrame("Button", "FrayEnemyRow" .. index, M.frame)
 	row:SetSize(ROW_W, ROW_H)
@@ -116,20 +110,6 @@ local function CreateRow(index)
 	pm:SetPoint("TOPLEFT", row.portrait, "TOPLEFT", 0, -1 * S)
 	pm:SetPoint("BOTTOMRIGHT", row.portrait, "BOTTOMRIGHT", -1 * S, 0)
 	row.portrait:AddMaskTexture(pm)
-	-- Crowd control on the enemy: its icon covers the portrait, with the time left on it
-	row.ccIcon = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-	row.ccIcon:SetAllPoints(row.portrait)
-	row.ccIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	row.ccIcon:AddMaskTexture(pm)
-	row.ccIcon:Hide()
-	row.ccTime = CreateFrame("Cooldown", nil, row, "CooldownFrameTemplate")
-	row.ccTime:SetAllPoints(row.portrait)
-	row.ccTime:SetDrawSwipe(false)
-	row.ccTime:SetDrawEdge(false)
-	if row.ccTime.SetDrawBling then row.ccTime:SetDrawBling(false) end
-	if row.ccTime.SetHideCountdownNumbers then row.ccTime:SetHideCountdownNumbers(false) end
-	row.ccTime:Hide()
-
 	-- Frame and type bar
 	row.frameTex = NewAtlasTex(row, "BACKGROUND", 2, "tFrame")
 	row.frameTex:SetPoint("CENTER", row, "CENTER", 0, 0)
@@ -256,7 +236,6 @@ local function CreateRow(index)
 		end)
 		row:SetScript("OnLeave", GameTooltip_Hide)
 	end
-	CreateAuras(row)
 	row:Hide()
 	return row
 end
@@ -439,105 +418,6 @@ local function SetName(row, name)
 	row.name:SetFormattedText("%s", name)      -- also for secret names
 end
 
--- Your own debuffs on the enemy, like the target frame: icon, Blizzard's debuff border, stacks and the
--- running time as a cooldown swipe. Values the client hides in combat are passed on as they are.
-function CreateAuras(row)
-	row.auras = {}
-	for i = 1, MAX_AURAS do
-		local a = CreateFrame("Frame", nil, row)
-		a:SetSize(AURA_SIZE, AURA_SIZE)
-		a:SetPoint("LEFT", row, "TOPLEFT", ROW_W + 2 + (i - 1) * (AURA_SIZE + AURA_GAP), -51 * S)
-		a.icon = a:CreateTexture(nil, "ARTWORK")
-		a.icon:SetAllPoints()
-		a.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-		a.cd = CreateFrame("Cooldown", nil, a, "CooldownFrameTemplate")
-		a.cd:SetAllPoints()
-		a.cd:SetReverse(true)
-		a.cd:SetDrawEdge(false)
-		if a.cd.SetHideCountdownNumbers then a.cd:SetHideCountdownNumbers(true) end
-		local over = CreateFrame("Frame", nil, a)
-		over:SetAllPoints()
-		over:SetFrameLevel(a.cd:GetFrameLevel() + 1)
-		a.border = over:CreateTexture(nil, "OVERLAY")
-		a.border:SetTexture("Interface\\Buttons\\UI-Debuff-Overlays")
-		a.border:SetTexCoord(0.296875, 0.5703125, 0, 0.515625)
-		a.border:SetPoint("TOPLEFT", -1, 1)
-		a.border:SetPoint("BOTTOMRIGHT", 1, -1)
-		local c = DebuffTypeColor and DebuffTypeColor.none
-		if c then a.border:SetVertexColor(c.r, c.g, c.b) else a.border:SetVertexColor(0.8, 0, 0) end
-		a.count = over:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
-		a.count:SetPoint("BOTTOMRIGHT", 2, -1)
-		a:Hide()
-		row.auras[i] = a
-	end
-end
-
-local function HideAuras(row)
-	for i = 1, MAX_AURAS do row.auras[i]:Hide() end
-end
-
-local function UpdateAuras(row, unit)
-	local shown = 0
-	if F.db.enemy.showDebuffs ~= false and C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
-		for i = 1, 40 do
-			if shown >= MAX_AURAS then break end
-			local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HARMFUL|PLAYER")
-			if not ok or not aura then break end
-			shown = shown + 1
-			local a = row.auras[shown]
-			pcall(a.icon.SetTexture, a.icon, aura.icon)
-			local apps = aura.applications
-			if F.Readable(apps) and type(apps) == "number" and apps > 1 then a.count:SetText(apps) else a.count:SetText("") end
-			local done = false
-			if C_UnitAuras.GetAuraDuration and a.cd.SetCooldownFromDurationObject and aura.auraInstanceID ~= nil then
-				done = pcall(function()
-					a.cd:SetCooldownFromDurationObject(C_UnitAuras.GetAuraDuration(unit, aura.auraInstanceID))
-				end)
-			end
-			if not done then
-				local d, e = aura.duration, aura.expirationTime
-				if F.AllReadable(d, e) and type(d) == "number" and type(e) == "number" and d > 0 then
-					if a.start ~= e - d then a.start = e - d; a.cd:SetCooldown(e - d, d) end
-				else
-					a.start = nil
-					a.cd:Clear()
-				end
-			end
-			a:Show()
-		end
-	end
-	for i = shown + 1, MAX_AURAS do row.auras[i]:Hide() end
-end
-
-local function HideCC(row)
-	row.ccIcon:Hide()
-	row.ccTime:Clear()
-	row.ccTime:Hide()
-end
-
--- Crowd control on the enemy (anyone's): icon over the portrait and the time it still holds.
-local function UpdateCC(row, unit)
-	local aura = F.db.enemy.showCC ~= false and F.CCAura(unit)
-	if not aura then return HideCC(row) end
-	pcall(row.ccIcon.SetTexture, row.ccIcon, aura.icon)
-	row.ccIcon:Show()
-	local done = false
-	if C_UnitAuras.GetAuraDuration and row.ccTime.SetCooldownFromDurationObject then
-		done = pcall(function()
-			row.ccTime:SetCooldownFromDurationObject(C_UnitAuras.GetAuraDuration(unit, aura.auraInstanceID))
-		end)
-	end
-	if not done then
-		local d, e = aura.duration, aura.expirationTime
-		if F.AllReadable(d, e) and type(d) == "number" and type(e) == "number" and d > 0 then
-			row.ccTime:SetCooldown(e - d, d)
-		else
-			row.ccTime:Clear()
-		end
-	end
-	row.ccTime:Show()
-end
-
 -- Alpha of a row; a row that fades in multiplies it with its fade (see Animate).
 local function SetRowAlpha(row, a)
 	row.baseAlpha = a
@@ -561,8 +441,6 @@ local function FillCached(row, e)
 	SetStatus(row, "orange", true)
 	SetMark(row, c.mark)
 	SetSelected(row, false)
-	HideAuras(row)
-	HideCC(row)
 end
 
 -- Cast of the enemy: spell name in the strip, progress via the client's duration object (also with
@@ -628,21 +506,18 @@ local function FillRow(row, e)
 	F.SetPercentText(row.info, unit)
 	row.info:SetTextColor(0.9, 0.9, 0.9)
 	SetSelected(row, F.Bool(UnitIsUnit(unit, "target")))
-	UpdateAuras(row, unit)
-	UpdateCC(row, unit)
 end
 
 -- Test mode (/fray test): placeholder enemies instead of real units, following the timeline of the test
 -- fight (F.DemoTime). Portraits: creature icons of the game, round like a real portrait.
 local DEMO = {
 	boar = { key = "demo-boar", name = L.DEMO_BOAR, status = "red", mark = 8, selected = true, elite = true,
-		debuff = "Interface\\Icons\\Spell_Shadow_ShadowWordPain", portrait = "Interface\\Icons\\Ability_Hunter_Pet_Boar" },
+		portrait = "Interface\\Icons\\Ability_Hunter_Pet_Boar" },
 	dog = { key = "demo-dog", name = L.DEMO_DOG, status = "orange", frac = 0.46, cast = L.DEMO_CAST, castLen = 3,
 		portrait = "Interface\\Icons\\Ability_Hunter_Pet_Hyena" },
 	servant = { key = "demo-servant", name = L.DEMO_SERVANT, status = "orange", mark = 1, power = 0.65,
 		portrait = "Interface\\Icons\\Spell_Shadow_RaiseDead" },
-	wolf = { key = "demo-wolf", name = L.DEMO_WOLF, portrait = "Interface\\Icons\\Ability_Hunter_Pet_Wolf",
-		cc = "Interface\\Icons\\Spell_Nature_Polymorph" },
+	wolf = { key = "demo-wolf", name = L.DEMO_WOLF, portrait = "Interface\\Icons\\Ability_Hunter_Pet_Wolf" },
 	spider = { key = "demo-spider", name = L.DEMO_SPIDER, status = "green",
 		portrait = "Interface\\Icons\\Ability_Hunter_Pet_Spider" },
 }
@@ -660,8 +535,6 @@ local function DemoList(t)
 	local wolfUp = t >= 16
 	D.wolf.status = wolfUp and "red" or "green"
 	D.wolf.frac = wolfUp and math.max(0.5, 1 - (t - 16) * 0.05) or 1
-	-- the wolf is polymorphed until it breaks free at 16 seconds
-	D.wolf.ccLeft = not wolfUp and (16 - t) or nil
 	local list = { D.boar }
 	if wolfUp then list[#list + 1] = D.wolf end
 	list[#list + 1] = D.dog
@@ -714,24 +587,6 @@ local function FillDemo(row, d)
 		row.info:SetTextColor(0.9, 0.9, 0.9)
 	end
 	SetSelected(row, d.selected)
-	HideAuras(row)
-	if d.cc and d.ccLeft and F.db.enemy.showCC ~= false then
-		row.ccIcon:SetTexture(d.cc)
-		row.ccIcon:Show()
-		if not row.sameEnemy or not row.ccTime:IsShown() then
-			row.ccTime:SetCooldown(GetTime() - (16 - d.ccLeft), 16)
-		end
-		row.ccTime:Show()
-	else
-		HideCC(row)
-	end
-	if d.debuff and not d.dead and F.db.enemy.showDebuffs ~= false then
-		local a = row.auras[1]
-		a.icon:SetTexture(d.debuff)
-		a.count:SetText("")
-		a.cd:Clear()
-		a:Show()
-	end
 end
 
 ------------------------------------------------------------------------
@@ -748,7 +603,7 @@ local function SlotY(i)
 end
 
 local function SlotX(i)
-	return math.floor((i - 1) / PerCol()) * (ROW_W + AuraWidth() + COLGAP)
+	return math.floor((i - 1) / PerCol()) * (ROW_W + COLGAP)
 end
 
 local function PlaceRow(row, dy)
@@ -1020,7 +875,6 @@ function M:SetCount(n)
 	else
 		h:Hide()
 	end
-	if M.hint then M.hint:SetShown(h:IsShown() and F.db.enemy.instanceHint ~= false and F.ThreatHidden()) end
 	M:UpdateTaunt(n)
 end
 
@@ -1068,28 +922,6 @@ function M:UpdateTaunt(n)
 	end
 end
 
--- Small info icon next to the heading in dungeons and raids, where the client hides threat:
--- the tooltip says what still works there.
-function M:CreateInstanceHint()
-	local hint = CreateFrame("Frame", nil, M.frame)
-	hint:SetSize(16, 16)
-	hint:SetPoint("LEFT", M.frame.header, "RIGHT", 4, 0)
-	local icon = hint:CreateTexture(nil, "OVERLAY")
-	icon:SetAllPoints()
-	icon:SetTexture("Interface\\FriendsFrame\\InformationIcon")
-	hint:EnableMouse(true)
-	if hint.SetMouseClickEnabled then hint:SetMouseClickEnabled(false) end
-	hint:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip_SetTitle(GameTooltip, L.INSTANCE_HINT_TITLE)
-		GameTooltip:AddLine(L.INSTANCE_HINT_TEXT, 1, 1, 1, true)
-		GameTooltip:Show()
-	end)
-	hint:SetScript("OnLeave", GameTooltip_Hide)
-	hint:Hide()
-	M.hint = hint
-end
-
 -- Column layout (enemies per column is configurable)
 function M:ApplyLayout()
 	if not M.frame then return end
@@ -1103,7 +935,7 @@ function M:ApplyLayout()
 	local shown = math.min(MAX_ROWS, F.db.enemy.maxRows or 12)
 	local cols = math.ceil(shown / pc)
 	pc = math.min(pc, shown)
-	M.frame:SetSize(cols * (ROW_W + AuraWidth()) + (cols - 1) * COLGAP, pc * PITCH - GAP)
+	M.frame:SetSize(cols * ROW_W + (cols - 1) * COLGAP, pc * PITCH - GAP)
 end
 
 function M:Init()
@@ -1142,7 +974,6 @@ function M:Init()
 		"UNIT_THREAT_LIST_UPDATE", "PLAYER_FOCUS_CHANGED" }) do
 		F:On(event, Wake)
 	end
-	M:CreateInstanceHint()
 	M:CreateTaunt()
 
 	M:InitPlateWarning()

@@ -105,13 +105,13 @@ local defaults = {
 	grid = { enabled = true, size = 10 },
 	enemy = { showAll = false, perCol = 6, threatOrange = 50, maxRows = 12, sort = "pull",
 		plateWarn = true, showPercent = true, showPower = true, showMarker = true, showElite = true, showShield = true,
-		tooltip = true, showDebuffs = true, showHeader = true, showCC = true, showTaunt = true },
+		tooltip = true, showHeader = true, showTaunt = true },
 	cast = { onlyHostile = false, hideGroup = true, target = true, focus = true, showIcon = true, showTime = true,
 		kick = true, kickGlow = true },
-	alerts = { sound = true, lowHealth = true, lowHealthPct = 25, gain = true, gainTank = false, loss = true,
-		tankWarn = true, ccBreak = true, threatHigh = true, threatPct = 90, onlyInGroup = true, onlyInCombat = true, pause = 8,
-		hold = 2.6, textSize = 24, showName = true, summary = false,
-		soundGain = "raid", soundLoss = "alarm", soundThreat = "boss", soundLow = "alarm" },
+	alerts = { sound = true, gain = true, gainTank = false, loss = true,
+		tankWarn = true, threatHigh = true, threatPct = 90, onlyInGroup = true, onlyInCombat = true, pause = 8,
+		hold = 2.6, textSize = 24, showName = true, summary = false, meterButton = true,
+		soundGain = "raid", soundLoss = "alarm", soundThreat = "boss" },
 }
 
 local function Merge(dst, src)
@@ -280,24 +280,6 @@ function F.CheckBusy()
 	return false
 end
 
--- Dungeons and raids: the client hides threat and whom an enemy targets.
-function F.ThreatHidden()
-	local inside, kind = IsInInstance()
-	return inside and (kind == "party" or kind == "raid") or false
-end
-
--- Crowd control on an enemy (polymorph, sap, trap, fear, stun ...): the client's own list of crowd
--- control effects, whoever cast them. Returns the aura when there is one, false when there is none, nil when
--- the client keeps it secret.
-function F.CCAura(unit)
-	if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
-	local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, 1, "HARMFUL|CROWD_CONTROL")
-	if not ok then return nil end
-	local tested, present = pcall(function() return aura ~= nil end)
-	if not tested or not F.Readable(present) then return nil end
-	return present and aura or false
-end
-
 -- Health as percent text: UnitHealthPercent (may be secret) -> SetFormattedText; otherwise calculated.
 function F.SetPercentText(fs, unit)
 	if UnitHealthPercent and F.SCALE100 then
@@ -424,14 +406,28 @@ end
 F:On("PLAYER_REGEN_DISABLED", function()
 	F.fight = { start = GetTime(), seen = {}, dead = {}, count = 0, killed = 0, lost = 0, gained = 0 }
 end)
+-- Forever has no combat log for addons, but UNIT_DIED still names the dead unit's GUID.
+F:On("UNIT_DIED", function(_, guid)
+	local fight = F.fight
+	if fight and guid ~= nil and F.Readable(guid) and fight.seen[guid] and not fight.dead[guid] then
+		fight.dead[guid] = true
+		fight.killed = fight.killed + 1
+	end
+end)
 F:On("PLAYER_REGEN_ENABLED", function()
 	local fight = F.fight
 	F.fight = nil
-	if not (fight and F.db and F.db.alerts.summary) then return end
-	local secs = GetTime() - fight.start
+	if not fight then return end
+	fight.secs = GetTime() - fight.start
+	if fight.secs >= 3 then
+		F.lastFight = fight   -- for the summary window (Summary.lua)
+		if F.OnFightEnded then F.OnFightEnded(fight) end
+	end
+	if not (F.db and F.db.alerts.summary) then return end
+	local secs = fight.secs
 	if secs < 5 or fight.count == 0 then return end
 	local parts = { L.SUMMARY_TIME:format(math.floor(secs / 60), math.floor(secs % 60)) }
-	if F.HasCombatLog then
+	if fight.killed > 0 then
 		parts[#parts + 1] = L.SUMMARY_ENEMIES_KILLED:format(fight.count, fight.killed)
 	else
 		parts[#parts + 1] = L.SUMMARY_ENEMIES:format(fight.count)
@@ -997,6 +993,7 @@ local COMMANDS = {
 	{ "plates", L.CMD_PLATES },
 	{ "profiles", L.CMD_PROFILES },
 	{ "setup", L.CMD_SETUP },
+	{ "summary", L.CMD_SUMMARY },
 	{ "reset", L.CMD_RESET },
 }
 
@@ -1033,6 +1030,8 @@ SlashCmdList.FRAY = function(msg)
 		F.Kit.ShowNews()
 	elseif cmd == "reset" then
 		StaticPopup_Show("FRAY_RESET_ALL")
+	elseif cmd == "summary" or cmd == "fight" then
+		F.ToggleSummary()
 	else
 		Help()
 	end

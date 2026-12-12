@@ -2,11 +2,11 @@
 
 ## 1.5.0 - 2026-12-12
 
-- **Crowd control on the enemy list**: when an enemy is crowd controlled (polymorph, sap, trap, fear, stun ...), by anyone, the effect's icon covers its portrait with the time it still holds. Uses the game's own list of crowd control effects. Can be switched off.
-- **Alert "Crowd control ended"**: an enemy that was crowd controlled is free again while it is still in combat (broken or run out). Can be switched off.
-- **Taunt for tanks**: in tank mode your taunt and its cooldown show at the right end of the enemy list's heading. Can be switched off.
+- **Fight summary at the damage meter**: a small Fray button left of the game's damage meter opens the last fight: length, enemies and how many died, aggro gained and lost, and the meter's damage, healing, damage taken, interrupts, dispels and deaths per player (with per-second values and class colours). Also `/fray summary`. The button can be switched off under Alerts.
 - **Exact threat for your target**: the game hides the threat numbers on nameplates but gives them out for your target, focus and mouseover. The enemy list now uses those, so the threat percent for these enemies is exact in combat.
-- The test fight shows both: the wolf is polymorphed until it breaks free.
+- **Taunt for tanks**: in tank mode your taunt and its cooldown show at the right end of the enemy list's heading. Can be switched off.
+- The fight summary in chat now counts dead enemies on WoW Forever too.
+- **Removed what WoW Forever does not allow**: your debuffs on the enemies, the low health alert and the info icon in dungeons. In-game tests showed that the client blocks buffs and debuffs in combat and always hides health numbers, so these could never work. The chat notes about it are gone as well; the Actions page now has a short section "What the game hides".
 
 ## 1.4.0 - 2026-11-29
 

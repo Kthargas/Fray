@@ -19,19 +19,19 @@ F.PRESETS = {
 		apply = function(db)
 			db.scales.enemy = 1
 			local e = db.enemy
-			e.perCol, e.maxRows, e.showPower, e.showDebuffs, e.showElite, e.showHeader = 6, 12, true, true, true, true
+			e.perCol, e.maxRows, e.showPower, e.showElite, e.showHeader = 6, 12, true, true, true
 		end },
 	{ key = "compact", label = L.PRESET_COMPACT, desc = L.PRESET_COMPACT_TT, icon = ICONS.COMPACT, layout = true,
 		apply = function(db)
 			db.scales.enemy = 0.8
 			local e = db.enemy
-			e.perCol, e.maxRows, e.showPower, e.showDebuffs, e.showHeader = 9, 9, false, false, true
+			e.perCol, e.maxRows, e.showPower, e.showHeader = 9, 9, false, true
 		end },
 	{ key = "large", label = L.PRESET_LARGE, desc = L.PRESET_LARGE_TT, icon = ICONS.LARGE, layout = true,
 		apply = function(db)
 			db.scales.enemy = 1.25
 			local e = db.enemy
-			e.perCol, e.maxRows, e.showPower, e.showDebuffs, e.showElite, e.showHeader = 6, 12, true, true, true, true
+			e.perCol, e.maxRows, e.showPower, e.showElite, e.showHeader = 6, 12, true, true, true
 		end },
 	{ key = "tank", label = L.PRESET_TANK, desc = L.PRESET_TANK_TT, icon = ICONS.TANK,
 		apply = function(db)
@@ -45,7 +45,6 @@ F.PRESETS = {
 			F.char.role = "DPS"
 			db.enemy.sort = "pull"
 			db.enemy.maxRows = math.min(db.enemy.maxRows or 12, 6)
-			db.enemy.showDebuffs = false
 			local a = db.alerts
 			a.gain, a.threatHigh, a.loss = true, true, false
 		end },
@@ -53,7 +52,6 @@ F.PRESETS = {
 		apply = function(db)
 			F.char.role = "DPS"
 			db.enemy.sort = "pull"
-			db.enemy.showDebuffs = true
 			local a = db.alerts
 			a.gain, a.threatHigh, a.loss = true, true, false
 		end },
