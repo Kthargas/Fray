@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 - 2026-12-12
+
+- Options, Actions page: a description that wraps to several lines no longer runs into the next row; each row is now as tall as its text.
+
 ## 1.5.0 - 2026-12-12
 
 - **Fight summary at the damage meter**: a small Fray button left of the game's damage meter opens the last fight: length, enemies and how many died, aggro gained and lost, and the meter's damage, healing, damage taken, interrupts, dispels and deaths per player (with per-second values and class colours). Also `/fray summary`. The button can be switched off under Alerts.
