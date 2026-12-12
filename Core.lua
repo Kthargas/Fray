@@ -105,13 +105,13 @@ local defaults = {
 	grid = { enabled = true, size = 10 },
 	enemy = { showAll = false, perCol = 6, threatOrange = 50, maxRows = 12, sort = "pull",
 		plateWarn = true, showPercent = true, showPower = true, showMarker = true, showElite = true, showShield = true,
-		tooltip = true, showDebuffs = true, showHeader = true },
+		tooltip = true, showHeader = true, showTaunt = true },
 	cast = { onlyHostile = false, hideGroup = true, target = true, focus = true, showIcon = true, showTime = true,
 		kick = true, kickGlow = true },
-	alerts = { sound = true, lowHealth = true, lowHealthPct = 25, gain = true, gainTank = false, loss = true,
+	alerts = { sound = true, gain = true, gainTank = false, loss = true,
 		tankWarn = true, threatHigh = true, threatPct = 90, onlyInGroup = true, onlyInCombat = true, pause = 8,
-		hold = 2.6, textSize = 24, showName = true, summary = false,
-		soundGain = "raid", soundLoss = "alarm", soundThreat = "boss", soundLow = "alarm" },
+		hold = 2.6, textSize = 24, showName = true, summary = false, meterButton = true,
+		soundGain = "raid", soundLoss = "alarm", soundThreat = "boss" },
 }
 
 local function Merge(dst, src)
@@ -280,12 +280,6 @@ function F.CheckBusy()
 	return false
 end
 
--- Dungeons and raids: the client hides threat and whom an enemy targets.
-function F.ThreatHidden()
-	local inside, kind = IsInInstance()
-	return inside and (kind == "party" or kind == "raid") or false
-end
-
 -- Health as percent text: UnitHealthPercent (may be secret) -> SetFormattedText; otherwise calculated.
 function F.SetPercentText(fs, unit)
 	if UnitHealthPercent and F.SCALE100 then
@@ -304,11 +298,23 @@ end
 -- numbers were readable), hidden (the client's secret "enemy is on you" answer, only when neither threat nor
 -- the enemy's target could be read - e.g. in dungeons; usable for display only).
 -- Every value is checked on its own: the client may hide the numbers but still show the threat state.
+-- The client hides the threat numbers for nameplateN tokens but gives them out for the same mob as
+-- "target", "focus" or "mouseover" (checked in game, 2026-12). Use such a token when it is the same unit.
+local DIRECT_TOKENS = { "target", "focus", "mouseover" }
+local function ThreatToken(unit)
+	if not (type(unit) == "string" and unit:match("^nameplate")) then return unit end
+	for _, token in ipairs(DIRECT_TOKENS) do
+		local ok, same = pcall(UnitIsUnit, unit, token)
+		if ok and F.Readable(same) and same then return token end
+	end
+	return unit
+end
+
 function F.GetThreat(unit)
 	local tanking, status, pct, hidden
 	local numbersHidden = false
 	if UnitDetailedThreatSituation then
-		local t, s, p = UnitDetailedThreatSituation("player", unit)
+		local t, s, p = UnitDetailedThreatSituation("player", ThreatToken(unit))
 		if F.Readable(t) then tanking = t else hidden = t end
 		if F.Readable(s) then status = s end
 		if F.Readable(p) then pct = p else numbersHidden = true end
@@ -400,14 +406,28 @@ end
 F:On("PLAYER_REGEN_DISABLED", function()
 	F.fight = { start = GetTime(), seen = {}, dead = {}, count = 0, killed = 0, lost = 0, gained = 0 }
 end)
+-- Forever has no combat log for addons, but UNIT_DIED still names the dead unit's GUID.
+F:On("UNIT_DIED", function(_, guid)
+	local fight = F.fight
+	if fight and guid ~= nil and F.Readable(guid) and fight.seen[guid] and not fight.dead[guid] then
+		fight.dead[guid] = true
+		fight.killed = fight.killed + 1
+	end
+end)
 F:On("PLAYER_REGEN_ENABLED", function()
 	local fight = F.fight
 	F.fight = nil
-	if not (fight and F.db and F.db.alerts.summary) then return end
-	local secs = GetTime() - fight.start
+	if not fight then return end
+	fight.secs = GetTime() - fight.start
+	if fight.secs >= 3 then
+		F.lastFight = fight   -- for the summary window (Summary.lua)
+		if F.OnFightEnded then F.OnFightEnded(fight) end
+	end
+	if not (F.db and F.db.alerts.summary) then return end
+	local secs = fight.secs
 	if secs < 5 or fight.count == 0 then return end
 	local parts = { L.SUMMARY_TIME:format(math.floor(secs / 60), math.floor(secs % 60)) }
-	if F.HasCombatLog then
+	if fight.killed > 0 then
 		parts[#parts + 1] = L.SUMMARY_ENEMIES_KILLED:format(fight.count, fight.killed)
 	else
 		parts[#parts + 1] = L.SUMMARY_ENEMIES:format(fight.count)
@@ -973,6 +993,7 @@ local COMMANDS = {
 	{ "plates", L.CMD_PLATES },
 	{ "profiles", L.CMD_PROFILES },
 	{ "setup", L.CMD_SETUP },
+	{ "summary", L.CMD_SUMMARY },
 	{ "reset", L.CMD_RESET },
 }
 
@@ -1009,6 +1030,8 @@ SlashCmdList.FRAY = function(msg)
 		F.Kit.ShowNews()
 	elseif cmd == "reset" then
 		StaticPopup_Show("FRAY_RESET_ALL")
+	elseif cmd == "summary" or cmd == "fight" then
+		F.ToggleSummary()
 	else
 		Help()
 	end

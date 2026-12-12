@@ -68,8 +68,8 @@ L.SHOW_POWER = "Resource bar"
 L.SHOW_POWER_TT = "Mana, rage or energy."
 L.SHOW_MARKER = "Raid markers"
 L.SHOW_ELITE = "Elite and rare icons"
-L.SHOW_DEBUFFS = "Your debuffs"
-L.SHOW_DEBUFFS_TT = "Up to four of your own debuffs on each enemy, right of its frame, with stacks and remaining time like on the target frame."
+L.SHOW_TAUNT = "Tanks: your taunt in the heading"
+L.SHOW_TAUNT_TT = "In tank mode your taunt and its cooldown show at the right end of the enemy list's heading."
 L.SHOW_HEADER = "Number of enemies"
 L.SHOW_HEADER_TT = "A small heading above the list: \"Enemies: 5\"."
 L.SHOW_TOOLTIP = "Tooltip on mouseover"
@@ -109,6 +109,28 @@ L.SUMMARY_ENEMIES = "%d enemies"
 L.SUMMARY_ENEMIES_KILLED = "%d enemies (%d died)"
 L.SUMMARY_GAINED = "aggro %dx gained"
 L.SUMMARY_LOST = "aggro %dx lost"
+L.METER_BUTTON = "Button at the damage meter"
+L.METER_BUTTON_TT = "A small Fray button left of the game's damage meter opens the summary of the last fight: length, enemies, aggro, and the meter's damage, healing, damage taken, interrupts, dispels and deaths per player. Also /fray summary."
+L.CMD_SUMMARY = "summary of the last fight"
+L.SUM_TITLE = "Last fight"
+L.SUM_BUTTON_TT = "Summary of the last fight. The damage meter's numbers can only be read once the fight is over."
+L.SUM_NONE = "No fight yet in this session."
+L.SUM_LENGTH = "Length"
+L.SUM_ENEMIES = "Enemies"
+L.SUM_ENEMIES_KILLED = "%d (%d died)"
+L.SUM_AGGRO = "Aggro gained / lost"
+L.SUM_AGGRO_VALUE = "%d / %d"
+L.SUM_DAMAGE = "Damage"
+L.SUM_HEALING = "Healing"
+L.SUM_TAKEN = "Damage taken"
+L.SUM_INTERRUPTS = "Interrupts"
+L.SUM_DISPELS = "Dispels"
+L.SUM_DEATHS = "Deaths"
+L.SUM_PER_SEC = "/s"
+L.SUM_NO_METER = "The damage meter has no numbers for this fight."
+L.SUM_NO_METER_API = "This game client has no damage meter."
+L.SECTION_LIMITS = "What the game hides"
+L.LIMITS_TEXT = "WoW Forever keeps some combat data from addons, so Fray leaves these out:\n- Buffs and debuffs in combat, including crowd control.\n- Health as numbers (bars and percent still show).\n- The combat log.\n- Exact threat numbers are only given for your target, focus and mouseover; for other enemies Fray shows whether they are on you.\n- In dungeons and raids the game may also hide whom an enemy targets. Then the aggro alerts cannot fire and sorting by threat does not work."
 L.SPELL_PLACEHOLDER = "Spell"
 
 -- Alerts
@@ -126,17 +148,10 @@ L.TANK_WARN = "Tank: an enemy attacks a party member"
 L.THREAT_HIGH = "High threat"
 L.THREAT_HIGH_TT = "Only where the client makes threat readable."
 L.THREAT_PCT = "High threat from"
-L.LOW_HEALTH = "Low health"
-L.LOW_HEALTH_TT = "Only where the client makes health readable."
-L.LOW_HEALTH_PCT = "Health threshold"
 L.INTERRUPTED = "Interrupted"
-L.LIMITED_LOW = "The client hides your health in combat, so the low health alert cannot fire here. You can switch it off under Alerts."
-L.LIMITED_THREAT = "The client hides threat values in combat, so the high threat alert cannot fire here (aggro gained and lost still work). You can switch it off under Alerts."
-L.LIMITED_AGGRO = "Here (dungeon or raid) the client hides both threat and whom an enemy is targeting. The aggro shields still show red or green, but the aggro gained and lost alerts cannot fire."
 L.SOUND_GAIN = "Sound: aggro gained"
 L.SOUND_LOSS = "Sound: aggro lost"
 L.SOUND_THREAT = "Sound: high threat"
-L.SOUND_LOW = "Sound: low health"
 L.ONLY_GROUP = "Only in a group"
 L.ONLY_COMBAT = "Only in combat"
 L.PAUSE = "Pause per enemy"
@@ -153,7 +168,6 @@ L.SND_ALARM = "Alarm clock"
 L.ALERT_AGGRO = "Aggro!"
 L.ALERT_LOST = "Aggro lost"
 L.ALERT_HIGH = "High threat"
-L.ALERT_LOW = "Low health!"
 L.ALERT_TANK = "Enemy without aggro"
 
 -- Movable frames
@@ -209,10 +223,6 @@ L.CMD_SETUP = "open the welcome window again"
 -- 1.4.0
 L.ANIMATE = "Animations"
 L.ANIMATE_TT = "Enemies glide to their new place when the list re-sorts, new ones fade in and health bars move smoothly."
-L.INSTANCE_HINT = "Note in dungeons and raids"
-L.INSTANCE_HINT_TT = "A small info icon next to the heading where the game hides threat. Its tooltip explains what still works."
-L.INSTANCE_HINT_TITLE = "Threat is hidden here"
-L.INSTANCE_HINT_TEXT = "In dungeons and raids the game hides threat from addons. The shield still shows red (on you) or green, but \"aggro lost\", high threat and sorting by threat cannot work here."
 L.SECTION_PRESETS = "Presets"
 L.APPLY_BTN = "Apply"
 L.OPEN_BTN = "Open"
@@ -220,15 +230,15 @@ L.PRESET_APPLIED = "Preset \"%s\" applied."
 L.PRESET_STANDARD = "Standard"
 L.PRESET_STANDARD_TT = "Six enemies per column, everything shown, sorted by pull order."
 L.PRESET_COMPACT = "Compact"
-L.PRESET_COMPACT_TT = "Smaller frames, nine per column, without resource bars and debuffs."
+L.PRESET_COMPACT_TT = "Smaller frames, nine per column, without resource bars."
 L.PRESET_LARGE = "Large"
 L.PRESET_LARGE_TT = "Bigger frames for high resolutions, everything shown."
 L.PRESET_TANK = "Tank"
 L.PRESET_TANK_TT = "Role tank, enemies that leave you on top, alerts when one goes for a party member."
 L.PRESET_HEALER = "Healer"
-L.PRESET_HEALER_TT = "Role damage or healer, a short list without debuffs, alert when an enemy turns to you."
+L.PRESET_HEALER_TT = "Role damage or healer, a short list, alert when an enemy turns to you."
 L.PRESET_DAMAGE = "Damage"
-L.PRESET_DAMAGE_TT = "Role damage or healer, your debuffs on every enemy, alerts for aggro and high threat."
+L.PRESET_DAMAGE_TT = "Role damage or healer, alerts for aggro and high threat."
 L.WELCOME_ROLE = "What do you play?"
 L.WELCOME_ROLE_TEXT = "The role decides which enemies matter most and which alerts make sense. You can change it per character at any time."
 L.WELCOME_AUTO_TT = "Tank when the group role, the specialisation, bear form or defensive stance says so."
@@ -256,14 +266,10 @@ L.DEMO_SPIDER = "Cave Spider"
 L.DEMO_HEALER = "Healer"
 L.DEAD = "Dead"
 L.NEWS = {
-	"Named profiles: switch at once without a reload, copy, delete, export and import them (Actions > Profiles).",
-	"Presets for tank, healer, damage and compact, large or standard frames (Actions > Presets).",
-	"Animations: enemies glide to their new place, new ones fade in, health bars move smoothly.",
-	"An info icon in dungeons and raids explains what the game hides there.",
-	"Uses far less time out of combat: the list and the alerts only check twice a second when nothing is going on.",
-	"Interrupt help: interruptible casts get a gold frame, your interrupt shows its cooldown next to the cast bar.",
-	"Test mode is a short fight: an enemy dies and the list moves up, cast bars of target and focus, all alerts.",
-	"The welcome window shows the test enemies while you choose the look of the list.",
+	"Fight summary: a Fray button at the game's damage meter shows the last fight with damage, healing, interrupts and deaths per player.",
+	"Exact threat for your target, focus and mouseover.",
+	"Tanks: your taunt with its cooldown in the heading of the enemy list.",
+	"What WoW Forever hides from addons (buffs in combat, health numbers) is gone from Fray and explained under Actions.",
 }
 
 if GetLocale() == "deDE" then
@@ -324,8 +330,8 @@ if GetLocale() == "deDE" then
 	L.SHOW_POWER_TT = "Mana, Wut oder Energie."
 	L.SHOW_MARKER = "Zielmarkierungen"
 	L.SHOW_ELITE = "Elite- und Rar-Symbole"
-	L.SHOW_DEBUFFS = "Deine Debuffs"
-	L.SHOW_DEBUFFS_TT = "Bis zu vier deiner eigenen Debuffs auf jedem Gegner, rechts neben seinem Rahmen, mit Stapeln und Restzeit wie beim Zielrahmen."
+	L.SHOW_TAUNT = "Tanks: dein Spott in der Überschrift"
+	L.SHOW_TAUNT_TT = "Im Tankmodus stehen dein Spott und seine Abklingzeit rechts in der Überschrift der Gegnerliste."
 	L.SHOW_HEADER = "Anzahl der Gegner"
 	L.SHOW_HEADER_TT = "Eine kleine Überschrift über der Liste: \"Gegner: 5\"."
 	L.SHOW_TOOLTIP = "Tooltip beim Drüberfahren"
@@ -365,6 +371,28 @@ if GetLocale() == "deDE" then
 	L.SUMMARY_ENEMIES_KILLED = "%d Gegner (%d gestorben)"
 	L.SUMMARY_GAINED = "Aggro %dx bekommen"
 	L.SUMMARY_LOST = "Aggro %dx verloren"
+	L.METER_BUTTON = "Button am Schadensmesser"
+	L.METER_BUTTON_TT = "Ein kleiner Fray-Button links am Schadensmesser des Spiels öffnet die Zusammenfassung des letzten Kampfs: Dauer, Gegner, Aggro und vom Schadensmesser Schaden, Heilung, erlittenen Schaden, Unterbrechungen, Bannungen und Tode je Spieler. Auch /fray summary."
+	L.CMD_SUMMARY = "Zusammenfassung des letzten Kampfs"
+	L.SUM_TITLE = "Letzter Kampf"
+	L.SUM_BUTTON_TT = "Zusammenfassung des letzten Kampfs. Die Zahlen des Schadensmessers sind erst nach dem Kampf lesbar."
+	L.SUM_NONE = "In dieser Sitzung noch kein Kampf."
+	L.SUM_LENGTH = "Dauer"
+	L.SUM_ENEMIES = "Gegner"
+	L.SUM_ENEMIES_KILLED = "%d (%d gestorben)"
+	L.SUM_AGGRO = "Aggro bekommen / verloren"
+	L.SUM_AGGRO_VALUE = "%d / %d"
+	L.SUM_DAMAGE = "Schaden"
+	L.SUM_HEALING = "Heilung"
+	L.SUM_TAKEN = "Erlittener Schaden"
+	L.SUM_INTERRUPTS = "Unterbrechungen"
+	L.SUM_DISPELS = "Bannungen"
+	L.SUM_DEATHS = "Tode"
+	L.SUM_PER_SEC = "/s"
+	L.SUM_NO_METER = "Der Schadensmesser hat für diesen Kampf keine Zahlen."
+	L.SUM_NO_METER_API = "Dieser Spielclient hat keinen Schadensmesser."
+	L.SECTION_LIMITS = "Was das Spiel verbirgt"
+	L.LIMITS_TEXT = "WoW Forever hält einige Kampfdaten von Addons fern, deshalb lässt Fray diese weg:\n- Buffs und Debuffs im Kampf, auch Kontrolleffekte.\n- Gesundheit als Zahl (Leisten und Prozent werden weiter angezeigt).\n- Das Kampflog.\n- Genaue Bedrohungswerte gibt es nur für Ziel, Fokus und Mouseover; bei anderen Gegnern zeigt Fray, ob sie auf dir sind.\n- In Dungeons und Schlachtzügen kann das Spiel auch verbergen, wen ein Gegner im Ziel hat. Dann können die Aggro-Warnungen nicht auslösen und das Sortieren nach Bedrohung geht nicht."
 	L.SPELL_PLACEHOLDER = "Zauber"
 
 	L.ALERTS_ENABLE = "Warnungen anzeigen"
@@ -381,16 +409,9 @@ if GetLocale() == "deDE" then
 	L.THREAT_HIGH = "Hohe Bedrohung"
 	L.THREAT_HIGH_TT = "Nur wo der Client die Bedrohung lesbar macht."
 	L.THREAT_PCT = "Hohe Bedrohung ab"
-	L.LOW_HEALTH = "Wenig Gesundheit"
-	L.LOW_HEALTH_TT = "Nur wo der Client die Gesundheit lesbar macht."
-	L.LOW_HEALTH_PCT = "Gesundheitsschwelle"
-	L.LIMITED_LOW = "Der Client verbirgt deine Gesundheit im Kampf, deshalb kann die Warnung bei wenig Gesundheit hier nicht auslösen. Du kannst sie unter Warnungen abschalten."
-	L.LIMITED_THREAT = "Der Client verbirgt Bedrohungswerte im Kampf, deshalb kann die Warnung bei hoher Bedrohung hier nicht auslösen (Aggro bekommen und verloren funktionieren weiter). Du kannst sie unter Warnungen abschalten."
-	L.LIMITED_AGGRO = "Hier (Dungeon oder Schlachtzug) verbirgt der Client sowohl die Bedrohung als auch, wen ein Gegner im Ziel hat. Die Aggro-Schilde zeigen weiter rot oder grün, aber die Warnungen \"Aggro bekommen\" und \"Aggro verloren\" können nicht auslösen."
 	L.SOUND_GAIN = "Klang: Aggro bekommen"
 	L.SOUND_LOSS = "Klang: Aggro verloren"
 	L.SOUND_THREAT = "Klang: hohe Bedrohung"
-	L.SOUND_LOW = "Klang: wenig Gesundheit"
 	L.ONLY_GROUP = "Nur in einer Gruppe"
 	L.ONLY_COMBAT = "Nur im Kampf"
 	L.PAUSE = "Pause pro Gegner"
@@ -407,7 +428,6 @@ if GetLocale() == "deDE" then
 	L.ALERT_AGGRO = "Aggro!"
 	L.ALERT_LOST = "Aggro verloren"
 	L.ALERT_HIGH = "Hohe Bedrohung"
-	L.ALERT_LOW = "Wenig Gesundheit!"
 	L.ALERT_TANK = "Gegner ohne Aggro"
 
 	L.FRAME_ENEMY = "Gegnerliste"
@@ -458,10 +478,6 @@ if GetLocale() == "deDE" then
 
 	L.ANIMATE = "Animationen"
 	L.ANIMATE_TT = "Gegner gleiten an ihren neuen Platz, wenn die Liste neu sortiert wird, neue blenden ein und Gesundheitsbalken laufen weich."
-	L.INSTANCE_HINT = "Hinweis in Dungeons und Schlachtzügen"
-	L.INSTANCE_HINT_TT = "Ein kleines Info-Symbol neben der Überschrift, wo das Spiel Bedrohung verbirgt. Sein Tooltip erklärt, was dort noch geht."
-	L.INSTANCE_HINT_TITLE = "Bedrohung ist hier verborgen"
-	L.INSTANCE_HINT_TEXT = "In Dungeons und Schlachtzügen verbirgt das Spiel die Bedrohung vor Addons. Der Schild zeigt weiter Rot (auf dir) oder Grün, aber \"Aggro verloren\", hohe Bedrohung und das Sortieren nach Bedrohung gehen hier nicht."
 	L.SECTION_PRESETS = "Vorlagen"
 	L.APPLY_BTN = "Übernehmen"
 	L.OPEN_BTN = "Öffnen"
@@ -469,15 +485,15 @@ if GetLocale() == "deDE" then
 	L.PRESET_STANDARD = "Standard"
 	L.PRESET_STANDARD_TT = "Sechs Gegner pro Spalte, alles sichtbar, nach Pull-Reihenfolge sortiert."
 	L.PRESET_COMPACT = "Kompakt"
-	L.PRESET_COMPACT_TT = "Kleinere Rahmen, neun pro Spalte, ohne Ressourcenleisten und Schwächungszauber."
+	L.PRESET_COMPACT_TT = "Kleinere Rahmen, neun pro Spalte, ohne Ressourcenleisten."
 	L.PRESET_LARGE = "Groß"
 	L.PRESET_LARGE_TT = "Größere Rahmen für hohe Auflösungen, alles sichtbar."
 	L.PRESET_TANK = "Tank"
 	L.PRESET_TANK_TT = "Rolle Tank, Gegner, die dich verlassen, oben, Warnung wenn einer auf ein Gruppenmitglied geht."
 	L.PRESET_HEALER = "Heiler"
-	L.PRESET_HEALER_TT = "Rolle Schaden oder Heiler, kurze Liste ohne Schwächungszauber, Warnung wenn sich ein Gegner dir zuwendet."
+	L.PRESET_HEALER_TT = "Rolle Schaden oder Heiler, kurze Liste, Warnung wenn sich ein Gegner dir zuwendet."
 	L.PRESET_DAMAGE = "Schaden"
-	L.PRESET_DAMAGE_TT = "Rolle Schaden oder Heiler, deine Schwächungszauber an jedem Gegner, Warnungen bei Aggro und hoher Bedrohung."
+	L.PRESET_DAMAGE_TT = "Rolle Schaden oder Heiler, Warnungen bei Aggro und hoher Bedrohung."
 	L.WELCOME_ROLE = "Was spielst du?"
 	L.WELCOME_ROLE_TEXT = "Die Rolle entscheidet, welche Gegner am wichtigsten sind und welche Warnungen sinnvoll sind. Du kannst sie pro Charakter jederzeit ändern."
 	L.WELCOME_AUTO_TT = "Tank, wenn Gruppenrolle, Spezialisierung, Bärengestalt oder Verteidigungshaltung es sagen."
@@ -505,13 +521,9 @@ if GetLocale() == "deDE" then
 	L.DEMO_HEALER = "Heiler"
 	L.DEAD = "Tot"
 	L.NEWS = {
-		"Profile mit Namen: sofort wechseln ohne Neuladen, kopieren, löschen, exportieren und importieren (Aktionen > Profile).",
-		"Vorlagen für Tank, Heiler, Schaden sowie kompakte, große oder Standard-Rahmen (Aktionen > Vorlagen).",
-		"Animationen: Gegner gleiten an ihren neuen Platz, neue blenden ein, Gesundheitsbalken laufen weich.",
-		"Ein Info-Symbol in Dungeons und Schlachtzügen erklärt, was das Spiel dort verbirgt.",
-		"Braucht außerhalb des Kampfes viel weniger Zeit: Liste und Warnungen prüfen nur zweimal pro Sekunde, wenn nichts los ist.",
-		"Unterbrechen-Hilfe: unterbrechbare Zauber bekommen einen goldenen Rahmen, dein Unterbrecher zeigt seine Abklingzeit neben der Zauberleiste.",
-		"Der Testmodus ist ein kurzer Kampf: ein Gegner stirbt und die Liste rückt nach, Zauberleisten von Ziel und Fokus, alle Warnungen.",
-		"Das Willkommensfenster zeigt die Testgegner, während du das Aussehen der Liste wählst.",
+		"Kampf-Zusammenfassung: ein Fray-Button am Schadensmesser des Spiels zeigt den letzten Kampf mit Schaden, Heilung, Unterbrechungen und Toden je Spieler.",
+		"Genaue Bedrohung für Ziel, Fokus und Mouseover.",
+		"Tanks: dein Spott mit Abklingzeit in der Überschrift der Gegnerliste.",
+		"Was WoW Forever vor Addons verbirgt (Buffs im Kampf, Gesundheitszahlen), ist aus Fray raus und unter Aktionen erklärt.",
 	}
 end

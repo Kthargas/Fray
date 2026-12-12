@@ -18,15 +18,16 @@ globals = {
 
 -- Game API used by this addon
 read_globals = {
+	"AbbreviateLargeNumbers",
+	"C_DamageMeter",
+	"RAID_CLASS_COLORS",
 	"C_AddOns",
 	"C_Texture",
-	"C_UnitAuras",
 	"CombatLogGetCurrentEventInfo",
 	"CopyTable",
 	"CreateFrame",
 	"CreateSettingsListSectionHeaderInitializer",
 	"CurveConstants",
-	"DebuffTypeColor",
 	"Enum",
 	"GameTooltip",
 	"GameTooltip_Hide",

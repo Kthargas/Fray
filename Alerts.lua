@@ -5,7 +5,6 @@ F:RegisterModule("alerts", M)
 
 local state = {}      -- guid -> had aggro at the last scan
 local lastWarn = {}   -- guid -> time of the last alert
-local lastLowHP = 0
 
 -- Per kind: Fray's shield above the text and the title colour.
 local KINDS = {
@@ -33,14 +32,6 @@ function M.PlaySound(key)
 			return
 		end
 	end
-end
-
--- Alerts that need numbers the client hides in combat say so once per session, instead of silently never firing.
-local told = {}
-local function TellLimited(key, text)
-	if told[key] then return end
-	told[key] = true
-	F.Print(text)
 end
 
 -- Banner like Blizzard's boss warnings: status shield, large coloured title with a thick outline, subtitle below,
@@ -85,20 +76,8 @@ end
 
 function M:Scan()
 	local o = F.db.alerts
-	local now = GetTime()
 	local inCombat = F.Bool(UnitAffectingCombat("player"))
 	local pause = o.pause or 8
-
-	-- Low health alert only if health is readable (on Forever it usually is not)
-	if o.lowHealth and inCombat and not F.Bool(UnitIsDeadOrGhost("player")) then
-		local cur, max = UnitHealth("player"), UnitHealthMax("player")
-		if not F.AllReadable(cur, max) then TellLimited("low", L.LIMITED_LOW) end
-		if F.AllReadable(cur, max) and type(cur) == "number" and type(max) == "number" and max > 0
-			and cur / max < (o.lowHealthPct or 25) / 100 and now - lastLowHP > 10 then
-			lastLowHP = now
-			M:Alert(L.ALERT_LOW, nil, "red", "soundLow")
-		end
-	end
 
 	if o.onlyInGroup and not F.InGroup() then
 		wipe(state)
@@ -110,7 +89,7 @@ function M:Scan()
 	for _, unit in ipairs(F.EnumerateEnemies()) do
 		local guid = UnitGUID(unit)
 		if F.Readable(guid) and guid then
-			local tanking, _, pct, known, hidden = F.GetThreat(unit)
+			local tanking, _, pct, known = F.GetThreat(unit)
 			pct = pct or 0
 			newState[guid] = tanking
 			local was = state[guid]
@@ -138,8 +117,6 @@ function M:Scan()
 					-- Tank: an enemy attacks a party member (it never was on you)
 					M:Alert(L.ALERT_TANK, "%s  >  %s", "orange", "soundLoss", UnitName(unit), UnitName(tt))
 				end
-				if (o.gain or o.loss) and hidden ~= nil then TellLimited("aggro", L.LIMITED_AGGRO) end
-				if o.threatHigh and not known and F.Bool(UnitAffectingCombat(unit)) then TellLimited("threat", L.LIMITED_THREAT) end
 				if o.threatHigh and known and not tanking and pct >= (o.threatPct or 90) and Cooldown(guid .. "h", pause) then
 					M:Alert(L.ALERT_HIGH, "%s  (%d%%)", "orange", "soundThreat", UnitName(unit), pct)
 				end

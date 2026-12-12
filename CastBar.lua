@@ -68,6 +68,8 @@ local function SetKickCooldown(cd, id)
 	end
 end
 
+F.KnownSpell, F.SpellIcon, F.SetSpellCooldown = Known, SpellIcon, SetKickCooldown
+
 -- Interrupt help next to a cast bar: a gold frame lights up while the cast can be interrupted (also
 -- when the client hides that as a secret value), and the icon of your interrupt shows its cooldown.
 local function CreateKick(f, x0, h)
