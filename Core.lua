@@ -105,11 +105,11 @@ local defaults = {
 	grid = { enabled = true, size = 10 },
 	enemy = { showAll = false, perCol = 6, threatOrange = 50, maxRows = 12, sort = "pull",
 		plateWarn = true, showPercent = true, showPower = true, showMarker = true, showElite = true, showShield = true,
-		tooltip = true, showDebuffs = true, showHeader = true },
+		tooltip = true, showDebuffs = true, showHeader = true, showCC = true, showTaunt = true },
 	cast = { onlyHostile = false, hideGroup = true, target = true, focus = true, showIcon = true, showTime = true,
 		kick = true, kickGlow = true },
 	alerts = { sound = true, lowHealth = true, lowHealthPct = 25, gain = true, gainTank = false, loss = true,
-		tankWarn = true, threatHigh = true, threatPct = 90, onlyInGroup = true, onlyInCombat = true, pause = 8,
+		tankWarn = true, ccBreak = true, threatHigh = true, threatPct = 90, onlyInGroup = true, onlyInCombat = true, pause = 8,
 		hold = 2.6, textSize = 24, showName = true, summary = false,
 		soundGain = "raid", soundLoss = "alarm", soundThreat = "boss", soundLow = "alarm" },
 }
@@ -284,6 +284,18 @@ end
 function F.ThreatHidden()
 	local inside, kind = IsInInstance()
 	return inside and (kind == "party" or kind == "raid") or false
+end
+
+-- Crowd control on an enemy (polymorph, sap, trap, fear, stun ...): the client's own list of crowd
+-- control effects, whoever cast them. Returns the aura when there is one, false when there is none, nil when
+-- the client keeps it secret.
+function F.CCAura(unit)
+	if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
+	local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, 1, "HARMFUL|CROWD_CONTROL")
+	if not ok then return nil end
+	local tested, present = pcall(function() return aura ~= nil end)
+	if not tested or not F.Readable(present) then return nil end
+	return present and aura or false
 end
 
 -- Health as percent text: UnitHealthPercent (may be secret) -> SetFormattedText; otherwise calculated.

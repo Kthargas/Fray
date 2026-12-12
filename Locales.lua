@@ -69,6 +69,10 @@ L.SHOW_POWER_TT = "Mana, rage or energy."
 L.SHOW_MARKER = "Raid markers"
 L.SHOW_ELITE = "Elite and rare icons"
 L.SHOW_DEBUFFS = "Your debuffs"
+L.SHOW_CC = "Crowd control on the portrait"
+L.SHOW_CC_TT = "When an enemy is crowd controlled (polymorph, sap, trap, fear, stun ...), by anyone, the effect's icon covers its portrait with the time it still holds."
+L.SHOW_TAUNT = "Tanks: your taunt in the heading"
+L.SHOW_TAUNT_TT = "In tank mode your taunt and its cooldown show at the right end of the enemy list's heading."
 L.SHOW_DEBUFFS_TT = "Up to four of your own debuffs on each enemy, right of its frame, with stacks and remaining time like on the target frame."
 L.SHOW_HEADER = "Number of enemies"
 L.SHOW_HEADER_TT = "A small heading above the list: \"Enemies: 5\"."
@@ -123,6 +127,8 @@ L.GAIN_TANK = "Aggro gained, also in tank mode"
 L.LOSS = "Aggro lost"
 L.LOSS_TT = "An enemy switches its target away from you."
 L.TANK_WARN = "Tank: an enemy attacks a party member"
+L.CC_BREAK = "Crowd control ended"
+L.CC_BREAK_TT = "An enemy that was crowd controlled is free again (broken or run out) while it is still in combat."
 L.THREAT_HIGH = "High threat"
 L.THREAT_HIGH_TT = "Only where the client makes threat readable."
 L.THREAT_PCT = "High threat from"
@@ -155,6 +161,7 @@ L.ALERT_LOST = "Aggro lost"
 L.ALERT_HIGH = "High threat"
 L.ALERT_LOW = "Low health!"
 L.ALERT_TANK = "Enemy without aggro"
+L.ALERT_CC = "Crowd control ended"
 
 -- Movable frames
 L.FRAME_ENEMY = "Enemy list"
@@ -256,14 +263,8 @@ L.DEMO_SPIDER = "Cave Spider"
 L.DEMO_HEALER = "Healer"
 L.DEAD = "Dead"
 L.NEWS = {
-	"Named profiles: switch at once without a reload, copy, delete, export and import them (Actions > Profiles).",
-	"Presets for tank, healer, damage and compact, large or standard frames (Actions > Presets).",
-	"Animations: enemies glide to their new place, new ones fade in, health bars move smoothly.",
-	"An info icon in dungeons and raids explains what the game hides there.",
-	"Uses far less time out of combat: the list and the alerts only check twice a second when nothing is going on.",
-	"Interrupt help: interruptible casts get a gold frame, your interrupt shows its cooldown next to the cast bar.",
-	"Test mode is a short fight: an enemy dies and the list moves up, cast bars of target and focus, all alerts.",
-	"The welcome window shows the test enemies while you choose the look of the list.",
+	"Crowd control on the enemy list: the effect's icon and time left on the enemy's portrait, and an alert when it ends.",
+	"Tanks: your taunt with its cooldown in the heading of the enemy list.",
 }
 
 if GetLocale() == "deDE" then
@@ -325,6 +326,10 @@ if GetLocale() == "deDE" then
 	L.SHOW_MARKER = "Zielmarkierungen"
 	L.SHOW_ELITE = "Elite- und Rar-Symbole"
 	L.SHOW_DEBUFFS = "Deine Debuffs"
+	L.SHOW_CC = "Kontrolleffekte auf dem Porträt"
+	L.SHOW_CC_TT = "Ist ein Gegner kontrolliert (Verwandlung, Kopfnuss, Falle, Furcht, Betäubung ...), egal von wem, liegt das Symbol des Effekts mit der Restzeit über seinem Porträt."
+	L.SHOW_TAUNT = "Tanks: dein Spott in der Überschrift"
+	L.SHOW_TAUNT_TT = "Im Tankmodus stehen dein Spott und seine Abklingzeit rechts in der Überschrift der Gegnerliste."
 	L.SHOW_DEBUFFS_TT = "Bis zu vier deiner eigenen Debuffs auf jedem Gegner, rechts neben seinem Rahmen, mit Stapeln und Restzeit wie beim Zielrahmen."
 	L.SHOW_HEADER = "Anzahl der Gegner"
 	L.SHOW_HEADER_TT = "Eine kleine Überschrift über der Liste: \"Gegner: 5\"."
@@ -378,6 +383,8 @@ if GetLocale() == "deDE" then
 	L.LOSS = "Aggro verloren"
 	L.LOSS_TT = "Ein Gegner wechselt sein Ziel weg von dir."
 	L.TANK_WARN = "Tank: Ein Gegner greift ein Gruppenmitglied an"
+	L.CC_BREAK = "Kontrolleffekt vorbei"
+	L.CC_BREAK_TT = "Ein kontrollierter Gegner ist wieder frei (gebrochen oder abgelaufen), solange er noch im Kampf ist."
 	L.THREAT_HIGH = "Hohe Bedrohung"
 	L.THREAT_HIGH_TT = "Nur wo der Client die Bedrohung lesbar macht."
 	L.THREAT_PCT = "Hohe Bedrohung ab"
@@ -409,6 +416,7 @@ if GetLocale() == "deDE" then
 	L.ALERT_HIGH = "Hohe Bedrohung"
 	L.ALERT_LOW = "Wenig Gesundheit!"
 	L.ALERT_TANK = "Gegner ohne Aggro"
+	L.ALERT_CC = "Kontrolleffekt vorbei"
 
 	L.FRAME_ENEMY = "Gegnerliste"
 	L.FRAME_TARGET = "Zauberleiste des Ziels"
@@ -505,13 +513,7 @@ if GetLocale() == "deDE" then
 	L.DEMO_HEALER = "Heiler"
 	L.DEAD = "Tot"
 	L.NEWS = {
-		"Profile mit Namen: sofort wechseln ohne Neuladen, kopieren, löschen, exportieren und importieren (Aktionen > Profile).",
-		"Vorlagen für Tank, Heiler, Schaden sowie kompakte, große oder Standard-Rahmen (Aktionen > Vorlagen).",
-		"Animationen: Gegner gleiten an ihren neuen Platz, neue blenden ein, Gesundheitsbalken laufen weich.",
-		"Ein Info-Symbol in Dungeons und Schlachtzügen erklärt, was das Spiel dort verbirgt.",
-		"Braucht außerhalb des Kampfes viel weniger Zeit: Liste und Warnungen prüfen nur zweimal pro Sekunde, wenn nichts los ist.",
-		"Unterbrechen-Hilfe: unterbrechbare Zauber bekommen einen goldenen Rahmen, dein Unterbrecher zeigt seine Abklingzeit neben der Zauberleiste.",
-		"Der Testmodus ist ein kurzer Kampf: ein Gegner stirbt und die Liste rückt nach, Zauberleisten von Ziel und Fokus, alle Warnungen.",
-		"Das Willkommensfenster zeigt die Testgegner, während du das Aussehen der Liste wählst.",
+		"Kontrolleffekte in der Gegnerliste: Symbol und Restzeit auf dem Porträt des Gegners, und eine Warnung, wenn er endet.",
+		"Tanks: dein Spott mit Abklingzeit in der Überschrift der Gegnerliste.",
 	}
 end

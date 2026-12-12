@@ -4,6 +4,7 @@ local M = {}
 F:RegisterModule("alerts", M)
 
 local state = {}      -- guid -> had aggro at the last scan
+local ccState = {}    -- guid -> crowd controlled at the last scan
 local lastWarn = {}   -- guid -> time of the last alert
 local lastLowHP = 0
 
@@ -102,15 +103,22 @@ function M:Scan()
 
 	if o.onlyInGroup and not F.InGroup() then
 		wipe(state)
+		wipe(ccState)
 		return
 	end
 
 	local quiet = o.onlyInCombat and not inCombat
-	local newState = {}
+	local newState, newCC = {}, {}
 	for _, unit in ipairs(F.EnumerateEnemies()) do
 		local guid = UnitGUID(unit)
 		if F.Readable(guid) and guid then
 			local tanking, _, pct, known, hidden = F.GetThreat(unit)
+			local cc = F.CCAura(unit)
+			if cc ~= nil then newCC[guid] = cc and true or false end
+			if o.ccBreak and not quiet and ccState[guid] and newCC[guid] == false
+				and not F.Bool(UnitIsDeadOrGhost(unit)) and F.Bool(UnitAffectingCombat(unit)) and Cooldown(guid .. "c", 3) then
+				M:Alert(L.ALERT_CC, "%s", "orange", "soundLoss", UnitName(unit))
+			end
 			pct = pct or 0
 			newState[guid] = tanking
 			local was = state[guid]
@@ -147,6 +155,7 @@ function M:Scan()
 		end
 	end
 	state = newState
+	ccState = newCC
 end
 
 local function CreateBanner(name)
@@ -227,5 +236,6 @@ function M:SetEnabled(on)
 		M.frame:Hide()
 		M.second:Hide()
 		wipe(state)
+		wipe(ccState)
 	end
 end

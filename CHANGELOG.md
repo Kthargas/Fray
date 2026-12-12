@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 - 2026-12-12
+
+- **Crowd control on the enemy list**: when an enemy is crowd controlled (polymorph, sap, trap, fear, stun ...), by anyone, the effect's icon covers its portrait with the time it still holds. Uses the game's own list of crowd control effects. Can be switched off.
+- **Alert "Crowd control ended"**: an enemy that was crowd controlled is free again while it is still in combat (broken or run out). Can be switched off.
+- **Taunt for tanks**: in tank mode your taunt and its cooldown show at the right end of the enemy list's heading. Can be switched off.
+- The test fight shows both: the wolf is polymorphed until it breaks free.
+
 ## 1.4.0 - 2026-11-29
 
 - **Welcome window** on the first start: role, the look of the list (standard, compact, large), enemy nameplates, minimap button, test enemies and moving the frames, in three steps. `/fray setup` opens it again.

@@ -107,7 +107,7 @@ local function CreateRow(index)
 	local lvl = row:GetFrameLevel() + 1
 
 	-- Portrait behind the frame, round mask
-	row.portrait = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+	row.portrait = row:CreateTexture(nil, "BACKGROUND", nil, 0)
 	row.portrait:SetSize(58 * S, 58 * S)
 	row.portrait:SetPoint("TOPLEFT", row, "TOPLEFT", 26 * S, -19 * S)
 	row.portrait:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
@@ -116,6 +116,19 @@ local function CreateRow(index)
 	pm:SetPoint("TOPLEFT", row.portrait, "TOPLEFT", 0, -1 * S)
 	pm:SetPoint("BOTTOMRIGHT", row.portrait, "BOTTOMRIGHT", -1 * S, 0)
 	row.portrait:AddMaskTexture(pm)
+	-- Crowd control on the enemy: its icon covers the portrait, with the time left on it
+	row.ccIcon = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+	row.ccIcon:SetAllPoints(row.portrait)
+	row.ccIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	row.ccIcon:AddMaskTexture(pm)
+	row.ccIcon:Hide()
+	row.ccTime = CreateFrame("Cooldown", nil, row, "CooldownFrameTemplate")
+	row.ccTime:SetAllPoints(row.portrait)
+	row.ccTime:SetDrawSwipe(false)
+	row.ccTime:SetDrawEdge(false)
+	if row.ccTime.SetDrawBling then row.ccTime:SetDrawBling(false) end
+	if row.ccTime.SetHideCountdownNumbers then row.ccTime:SetHideCountdownNumbers(false) end
+	row.ccTime:Hide()
 
 	-- Frame and type bar
 	row.frameTex = NewAtlasTex(row, "BACKGROUND", 2, "tFrame")
@@ -496,6 +509,35 @@ local function UpdateAuras(row, unit)
 	for i = shown + 1, MAX_AURAS do row.auras[i]:Hide() end
 end
 
+local function HideCC(row)
+	row.ccIcon:Hide()
+	row.ccTime:Clear()
+	row.ccTime:Hide()
+end
+
+-- Crowd control on the enemy (anyone's): icon over the portrait and the time it still holds.
+local function UpdateCC(row, unit)
+	local aura = F.db.enemy.showCC ~= false and F.CCAura(unit)
+	if not aura then return HideCC(row) end
+	pcall(row.ccIcon.SetTexture, row.ccIcon, aura.icon)
+	row.ccIcon:Show()
+	local done = false
+	if C_UnitAuras.GetAuraDuration and row.ccTime.SetCooldownFromDurationObject then
+		done = pcall(function()
+			row.ccTime:SetCooldownFromDurationObject(C_UnitAuras.GetAuraDuration(unit, aura.auraInstanceID))
+		end)
+	end
+	if not done then
+		local d, e = aura.duration, aura.expirationTime
+		if F.AllReadable(d, e) and type(d) == "number" and type(e) == "number" and d > 0 then
+			row.ccTime:SetCooldown(e - d, d)
+		else
+			row.ccTime:Clear()
+		end
+	end
+	row.ccTime:Show()
+end
+
 -- Alpha of a row; a row that fades in multiplies it with its fade (see Animate).
 local function SetRowAlpha(row, a)
 	row.baseAlpha = a
@@ -520,6 +562,7 @@ local function FillCached(row, e)
 	SetMark(row, c.mark)
 	SetSelected(row, false)
 	HideAuras(row)
+	HideCC(row)
 end
 
 -- Cast of the enemy: spell name in the strip, progress via the client's duration object (also with
@@ -586,6 +629,7 @@ local function FillRow(row, e)
 	row.info:SetTextColor(0.9, 0.9, 0.9)
 	SetSelected(row, F.Bool(UnitIsUnit(unit, "target")))
 	UpdateAuras(row, unit)
+	UpdateCC(row, unit)
 end
 
 -- Test mode (/fray test): placeholder enemies instead of real units, following the timeline of the test
@@ -597,7 +641,8 @@ local DEMO = {
 		portrait = "Interface\\Icons\\Ability_Hunter_Pet_Hyena" },
 	servant = { key = "demo-servant", name = L.DEMO_SERVANT, status = "orange", mark = 1, power = 0.65,
 		portrait = "Interface\\Icons\\Spell_Shadow_RaiseDead" },
-	wolf = { key = "demo-wolf", name = L.DEMO_WOLF, portrait = "Interface\\Icons\\Ability_Hunter_Pet_Wolf" },
+	wolf = { key = "demo-wolf", name = L.DEMO_WOLF, portrait = "Interface\\Icons\\Ability_Hunter_Pet_Wolf",
+		cc = "Interface\\Icons\\Spell_Nature_Polymorph" },
 	spider = { key = "demo-spider", name = L.DEMO_SPIDER, status = "green",
 		portrait = "Interface\\Icons\\Ability_Hunter_Pet_Spider" },
 }
@@ -615,6 +660,8 @@ local function DemoList(t)
 	local wolfUp = t >= 16
 	D.wolf.status = wolfUp and "red" or "green"
 	D.wolf.frac = wolfUp and math.max(0.5, 1 - (t - 16) * 0.05) or 1
+	-- the wolf is polymorphed until it breaks free at 16 seconds
+	D.wolf.ccLeft = not wolfUp and (16 - t) or nil
 	local list = { D.boar }
 	if wolfUp then list[#list + 1] = D.wolf end
 	list[#list + 1] = D.dog
@@ -668,6 +715,16 @@ local function FillDemo(row, d)
 	end
 	SetSelected(row, d.selected)
 	HideAuras(row)
+	if d.cc and d.ccLeft and F.db.enemy.showCC ~= false then
+		row.ccIcon:SetTexture(d.cc)
+		row.ccIcon:Show()
+		if not row.sameEnemy or not row.ccTime:IsShown() then
+			row.ccTime:SetCooldown(GetTime() - (16 - d.ccLeft), 16)
+		end
+		row.ccTime:Show()
+	else
+		HideCC(row)
+	end
 	if d.debuff and not d.dead and F.db.enemy.showDebuffs ~= false then
 		local a = row.auras[1]
 		a.icon:SetTexture(d.debuff)
@@ -964,6 +1021,51 @@ function M:SetCount(n)
 		h:Hide()
 	end
 	if M.hint then M.hint:SetShown(h:IsShown() and F.db.enemy.instanceHint ~= false and F.ThreatHidden()) end
+	M:UpdateTaunt(n)
+end
+
+-- Tanks: your taunt with its cooldown at the right end of the heading.
+local TAUNTS = {
+	WARRIOR = { 355 }, DRUID = { 6795 }, PALADIN = { 62124, 31789 }, DEATHKNIGHT = { 56222 }, MONK = { 115546 },
+	DEMONHUNTER = { 185245 },
+}
+local function FindTaunt()
+	local _, class = UnitClass("player")
+	for _, id in ipairs(TAUNTS[class] or {}) do
+		if F.KnownSpell and F.KnownSpell(id) then return id end
+	end
+end
+
+function M:CreateTaunt()
+	local t = CreateFrame("Frame", nil, M.frame)
+	t:SetSize(20, 20)
+	t:SetPoint("BOTTOMRIGHT", M.frame, "TOPLEFT", ROW_W - 8 * S, YOFF + 1)
+	t.icon = t:CreateTexture(nil, "ARTWORK")
+	t.icon:SetAllPoints()
+	t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	t.cd = CreateFrame("Cooldown", nil, t, "CooldownFrameTemplate")
+	t.cd:SetAllPoints()
+	if t.cd.SetHideCountdownNumbers then t.cd:SetHideCountdownNumbers(true) end
+	t:Hide()
+	M.taunt = t
+	local function Find() M.tauntSpell = FindTaunt() end
+	F:On("PLAYER_LOGIN", Find)
+	F:On("SPELLS_CHANGED", Find)
+	Find()
+end
+
+function M:UpdateTaunt(n)
+	local t = M.taunt
+	if not t then return end
+	local demo = F.DemoTime()
+	local spell = M.tauntSpell or (demo and 355)
+	if F.db.enemy.showTaunt ~= false and n > 0 and spell and (demo or F.IsTank()) then
+		t.icon:SetTexture((F.SpellIcon and F.SpellIcon(spell)) or "Interface\\Icons\\Spell_Nature_Reincarnation")
+		if not demo and F.SetSpellCooldown then F.SetSpellCooldown(t.cd, spell) end
+		t:Show()
+	else
+		t:Hide()
+	end
 end
 
 -- Small info icon next to the heading in dungeons and raids, where the client hides threat:
@@ -1041,6 +1143,7 @@ function M:Init()
 		F:On(event, Wake)
 	end
 	M:CreateInstanceHint()
+	M:CreateTaunt()
 
 	M:InitPlateWarning()
 end
